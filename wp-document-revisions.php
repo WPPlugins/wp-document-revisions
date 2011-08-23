@@ -2,8 +2,8 @@
 /*
 Plugin Name: WP Document Revisions
 Plugin URI: http://
-Description: Document Revisioning and Version Control for WordPress; GSoC 2011.
-Version: 0.5
+Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow.
+Version: 0.6
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL2
@@ -11,14 +11,9 @@ License: GPL2
 
 class Document_Revisions {
 	static $instance;
-	const key_length = 32;
-	const meta_key = 'document_revisions_feed_key';
-	public 	$default_states = array( 	
-						'In Progress' => 'Document is in the process of being written', 
-					'Initial Draft' => 'Document is being edited and refined', 
-					'Under Review' => 'Document is pending final review', 
-					'Final' => 'Document is in its final form', 
-				);
+	static $key_length = 32;
+	static $meta_key = 'document_revisions_feed_key';
+	
 	/**
 	 * Initiates an instance of the class and adds hooks
 	 * @since 0.5
@@ -26,41 +21,42 @@ class Document_Revisions {
 	function __construct() {
 	
 		self::$instance = $this;
-				
+
 		//admin
-		add_action( 'admin_menu', array( &$this, 'admin_init' ) );
+		add_action( 'auth_redirect', array( &$this, 'admin_init' ) );
 		
 		//CPT/CT
 		add_action( 'init', array( &$this, 'register_cpt' ) );
 		add_action( 'init', array( &$this, 'register_ct' ) );
 		add_action( 'admin_init', array( &$this, 'initialize_workflow_states' ) );
+		register_activation_hook( __FILE__, array( &$this, 'add_caps' ) );
 
 		//rewrites and permalinks
 		add_filter( 'rewrite_rules_array' , array( &$this, 'revision_rewrite' ) );		
 		add_filter( 'init', array( &$this, 'inject_rules' ) );
 		add_action( 'post_type_link', array(&$this,'permalink'), 10, 4 );
 		add_action( 'post_link', array(&$this,'permalink'), 10, 4 );
-		add_filter( 'single_template', array(&$this, 'serve_file') );
+		add_filter( 'single_template', array(&$this, 'serve_file'), 10, 1 );
 	 	add_filter( 'query_vars', array(&$this, 'add_query_var'), 10, 4 );
 		register_activation_hook( __FILE__, 'flush_rewrite_rules' );
 		add_filter( 'default_feed', array( &$this, 'hijack_feed' ), 10, 2);
 		add_action( 'do_feed_revision_log', array( &$this, 'do_feed_revision_log' ) );
 		add_action( 'template_redirect', array( $this, 'revision_feed_auth' ) );
 		add_filter( 'get_sample_permalink_html', array(&$this, 'sample_permalink_html_filter'), 10, 4);
-
+		
+		//RSS
+		add_filter( 'private_title_format', array( &$this, 'no_title_prepend' ), 20, 1 );
+		add_filter( 'protected_title_format', array( &$this, 'no_title_prepend' ), 20, 1 );
+		add_filter( 'the_title', array( &$this, 'add_revision_num_to_title' ), 20, 1 );
+		
 		//uploads
 		add_filter( 'upload_dir', array( &$this, 'document_upload_dir_filter' ), 10, 2);
 		add_filter( 'attachment_link', array( &$this, 'attachment_link_filter'), 10, 2);
 		add_filter( 'wp_handle_upload_prefilter', array(&$this, 'filename_rewrite' ) );
 		add_filter( 'wp_handle_upload', array( &$this, 'rewrite_file_url' ), 10, 2);
-		
+
 		//locking
 		add_action( 'wp_ajax_override_lock', array( &$this, 'override_lock' ) );
-
-
-		//debug
-		if ( WP_DEBUG ) 
-			add_action ( 'wp_loaded', 'flush_rewrite_rules' );
 		
 	}
 
@@ -70,7 +66,7 @@ class Document_Revisions {
 	 */
 	function admin_init() {
 		include( dirname( __FILE__ ) . '/admin.php' );
-		$this->admin = new Document_Revisions_Admin;
+		$this->admin = new Document_Revisions_Admin( self::$instance );
 	}
 
 	/** 
@@ -102,13 +98,14 @@ class Document_Revisions {
 		'show_in_menu' => true, 
 		'query_var' => true,
 		'rewrite' => true,
-		'capability_type' => 'post',
+		'capability_type' => array( 'document', 'documents'),
 		'map_meta_cap' => true,
 		'has_archive' => false, 
 		'hierarchical' => false,
 		'menu_position' => null,
 		'register_meta_box_cb' => array( &$this->admin, 'meta_cb' ),
-		'supports' => array( 'title', 'author', 'editor', 'revisions', 'excerpt', 'custom-fields' )
+		'supports' => array( 'title', 'author', 'revisions', 'excerpt', 'custom-fields' ),
+		'menu_icon' => plugins_url( '/menu-icon.png', __FILE__ ),
 		); 
 		
 		register_post_type( 'document', apply_filters( 'document_revisions_cpt', $args ) );
@@ -137,7 +134,7 @@ class Document_Revisions {
  		); 	
  	
  		register_taxonomy( 'workflow_state', array('document'), apply_filters( 'document_revisions_ct', array(
- 	 		'hierarchical' => true,
+ 	 		'hierarchical' => false,
  	 		'labels' => $labels,
  	 		'show_ui' => true,
  	 		'query_var' => false,
@@ -158,22 +155,19 @@ class Document_Revisions {
 		if ( !empty( $terms ) )
 			return false;
 			
-		$states = $this->get_default_states();
+		$states = array( 	
+					__('In Progress', 'wp_document_revisions') => __('Document is in the process of being written', 'wp_document_revisions'), 
+					__('Initial Draft', 'wp_document_revisions') => __('Document is being edited and refined','wp_document_revisions'), 
+					__('Under Review', 'wp_document_revisions') => __('Document is pending final review', 'wp_document_revisions'), 
+					__('Final', 'wp_document_revisions') => __('Document is in its final form', 'wp_document_revisions'), 
+				);
+		
+		$states = apply_filters( 'default_workflow_states', $states );
 		
 		foreach ( $states as $state => $desc ) {
 			wp_insert_term( $state, 'workflow_state', array( 'description' => $desc ) );
 		}
 	
-	}
-	
-	/**
-	 * Filters and returns the default_states public to allow users to override
-	 * @since 0.5
-	 * @returns array of default states
-	 */
-	function get_default_states() {
-		$states = $this->default_states;
-		return apply_filters( 'document_revisions_default_states', $states );
 	}
 	
 	/**
@@ -183,8 +177,8 @@ class Document_Revisions {
 	function make_private() {
 		global $post;	
 		
-		//verify that this is a document		
-		if ( !isset( $post) || !$this->verify_post_type() )
+		//verify that this is a new document		
+		if ( !isset( $post) || !$this->verify_post_type() || strlen( $post->post_content ) > 0 )
 			return;
 		
 		$post_pre = $post;
@@ -206,13 +200,22 @@ class Document_Revisions {
 		
 		if ($post == '')
 			global $post;
-			
+		
+		//verify that it's an object	
 		if ( !is_object( $post ) )
 			$post = get_post( $post );
+			
+		//check for revisions
+		if ( $parent = wp_is_post_revision( $post ) )
+			$post = get_post( $parent );
+
+		//check for attachments
+		if ( $post->post_type == 'attachment' ) 
+			$post = get_post( $post->post_parent );
 		
 		if ( !isset( $post->ID ) )
 			return false;
-
+		
 		$args = array(	
 				'post_parent' => $post->ID, 
 				'post_status' => 'inherit', 
@@ -222,7 +225,7 @@ class Document_Revisions {
 				);
 
 		$args = apply_filters( 'document_revision_query', $args );
-		
+
 		return get_children( $args );
 	
 	}
@@ -237,8 +240,14 @@ class Document_Revisions {
 	
 		//get the post lock
 		if ( !( $user = wp_check_post_lock( $post->ID ) ) ) 
+			$user = false;
+		
+		//allow others to shortcircuit
+		$user = apply_filters( 'document_lock_check', $user, $post );
+
+		if ( !$user )
 			return false;
-			 
+		
 		//get displayname from userID
 		$last_user = get_userdata( $user );
 		return ( $last_user ) ? $last_user->display_name : __( 'Somebody' );
@@ -255,6 +264,10 @@ class Document_Revisions {
 
 		$extension = '.' . pathinfo( $file, PATHINFO_EXTENSION );
 
+		//don't return a . extension
+		if ( $extension == '.' )
+			return '';
+			
  		return apply_filters( 'document_extension', $extension, $file );
 	
 	}
@@ -281,12 +294,10 @@ class Document_Revisions {
 	function inject_rules(){
 	
 		global $wp_rewrite;
-
-		//$rw_structure = '/documents/%year%/%monthnum%/%document%';					
 		$wp_rewrite->add_rewrite_tag( "%document%", '([^.]+)\.[A-Za-z0-9]{3,4}?', 'document=' );
- 								
+
 	}
-	
+
 	/**
 	 * Adds document rewrite rules to the rewrite array
 	 * @since 0.5
@@ -298,7 +309,7 @@ class Document_Revisions {
 		$my_rules = array();
 		
 		//revisions in the form of yyyy/mm/[slug]-revision-##.[extension], yyyy/mm/[slug]-revision-##.[extension]/, yyyy/mm/[slug]-revision-##/ and yyyy/mm/[slug]-revision-## 
-		$my_rules['documents/([0-9]{4})/([0-9]{1,2})/([^.]+)-revision-([0-9]+)\.[A-Za-z0-9]{3,4}/?$'] = 'index.php?year=$matches[1]&monthnum=$matches[2]&document=$matches[3]&revision=$matches[4]';
+		$my_rules['documents/([0-9]{4})/([0-9]{1,2})/([^.]+)-' . __( 'revision', 'wp-document-revisions' ) . '-([0-9]+)\.[A-Za-z0-9]{3,4}/?$'] = 'index.php?year=$matches[1]&monthnum=$matches[2]&document=$matches[3]&revision=$matches[4]';
 		
 		//revision feeds in the form of yyyy/mm/[slug]-revision-##.[extension]/feed/, yyyy/mm/[slug]-revision-##/feed/, etc.
 		$my_rules['documents/([0-9]{4})/([0-9]{1,2})/([^.]+)(\.[A-Za-z0-9]{3,4})?/feed/?$'] = 'index.php?year=$matches[1]&monthnum=$matches[2]&document=$matches[3]&feed=feed';
@@ -310,7 +321,7 @@ class Document_Revisions {
 			
 		return $my_rules + $rules;
 	}
-	
+
 	/**
 	 * Tell's WP to recognize document query vars
 	 * @since 0.5
@@ -322,7 +333,7 @@ class Document_Revisions {
 		$vars[] = "document";
 		return $vars;
 	}
-	
+
 	/**
 	 * Builds document post type permalink
 	 * @param string $link original permalink
@@ -334,21 +345,23 @@ class Document_Revisions {
 
 		//if this isn't our post type, kick
 		if( !$this->verify_post_type( $post ) )
-		 return $link;
+			return $link;
 
 		//check if it's a revision
 		if ( $post->post_type == 'revision' ) {
 			$parent = get_post( $post->post_parent );
 			$revision_num = $this->get_revision_number( $post->ID );
-			$parent->post_name = $parent->post_name . '-revision-' . $revision_num;
+			$parent->post_name = $parent->post_name . __('-revision-', 'wp-document-revisions') . $revision_num;
 			$post = $parent;
 		}
 
 		// build documents/yyyy/mm/slug		 
 		$extension = $this->get_file_type( $post );
-			
+		
 		$timestamp = strtotime($post->post_date);
-		$link =( '/documents/' . date('Y',$timestamp) . '/' . date('m',$timestamp) . '/' . $post->post_name . $extension );
+		$link = home_url() . '/documents/' . date('Y',$timestamp) . '/' . date('m',$timestamp) . '/';
+		$link .= ( $leavename ) ? '%document%' : $post->post_name;
+		$link .= $extension ;
 				
 		$link = apply_filters( 'document_permalink', $link, $post );
 				
@@ -380,6 +393,49 @@ class Document_Revisions {
 		//otherwise return html unfiltered
 		return $html;
  	}
+ 	
+ 	/**
+ 	 * Retrieves all revisions for a given post (including the current post)
+ 	 * Workaround for #16215 to ensure revision author is accurate
+ 	 * http://core.trac.wordpress.org/ticket/16215
+ 	 * @since 1.0
+ 	 * @param int $postID the post ID
+ 	 * @returns array array of post objects 
+ 	 */
+ 	function get_revisions( $postID ) {
+
+		// Revision authors are actually shifted by one
+		// This moves each revision author up one, and then uses the post_author as the initial revision
+		
+		//get the actual post
+		$post = get_post( $postID );
+		
+		//correct the modified date
+		$post->post_date = date( 'Y-m-d H:i:s', get_the_modified_time( 'U' ) );
+		
+		//grab the post author
+		$post_author = $post->post_author;
+		
+		//get revisions, and prepend the post
+ 		$revs = wp_get_post_revisions( $postID, array( 'order' => 'DESC' ) );
+ 		array_unshift( $revs, $post );
+		
+		//loop through revisions
+		foreach ( $revs as $ID => &$rev ) {
+		
+			//if this is anything other than the first revision, shift author 1
+			if ( $ID < sizeof( $revs ) - 1) 
+				$rev->post_author = $revs[$ID+1]->post_author;
+			
+			//if last revision, get the post author
+			else 
+				$rev->post_author = $post_author;
+		
+		}
+
+		return $revs;
+				
+ 	}
 	
 	/**
 	 * For a given post, builds a 1-indexed array of revision post ID's
@@ -387,7 +443,7 @@ class Document_Revisions {
 	 * @returns array array of revisions
 	 * @since 0.5
 	 */
-	function get_revision_index( $post_id ) {
+	function get_revision_indices( $post_id ) {
 	
 		$revs = wp_get_post_revisions( $post_id, array( 'order' => 'ASC' ) );
 		
@@ -408,11 +464,11 @@ class Document_Revisions {
 	function get_revision_number( $revision_id ) {
 	
 		$revision = get_post( $revision_id );
-	
+			
 		if ( !isset( $revision->post_parent ) )
 			return false;
 				
-		$index = $this->get_revision_index( $revision->post_parent );
+		$index = $this->get_revision_indices( $revision->post_parent );
 		
 		return array_search( $revision_id, $index );
 		
@@ -427,7 +483,7 @@ class Document_Revisions {
 	 */
 	function get_revision_id( $revision_num, $post_id ) {
 	
-		$index = $this->get_revision_index( $post_id );
+		$index = $this->get_revision_indices( $post_id );
 		
 		return ( isset( $index[ $revision_num ] ) ) ? $index[ $revision_num ] : false;
 	
@@ -438,8 +494,11 @@ class Document_Revisions {
 	 * @param int $version ID of revision to serve
 	 * @since 0.5
 	 */
-	function serve_file( $version = '' ) {
+	function serve_file( $template ) {
 		global $post;
+		
+		if ( !$this->verify_post_type( $post ) )
+			return $template;
 				
 		//grab the post revision if any
 		$version = get_query_var( 'revision' );
@@ -449,22 +508,22 @@ class Document_Revisions {
 			$revision = $this->get_latest_version( $post->ID );
 		} else { 
 			$rev_id = $this->get_revision_id ( $version, $post->ID );
-			$revision = get_post ( $rev_id );
+			$rev_post = get_post ( $rev_id );
+			$revision = get_post( $rev_post->post_content );
 		}
 			
-		//get file
 		$file = get_attached_file( $revision->ID );
-
+		
 		//return 404 if the file is a dud or malformed
 		if ( validate_file( $file ) || !is_file( $file ) ) {
 			status_header( 404 );
 			wp_die( __( '404 &#8212; File not found.', 'wp-document-revisions' ) );
 		}
 
-		if ( !current_user_can( 'read_post', $post->ID ) )
+		if ( !current_user_can( 'read_document', $post->ID ) || ( $version && !current_user_can( 'read_document_revisions' ) ) )
 			wp_die( __( 'You are not authorized to access that file.', 'wp-document-revisions' ) );
 		
-		do_action( 'serve_document', $revision->ID, $file );
+		do_action( 'serve_document', $post->ID, $file );
 
 		// We may override this later.
 		status_header( 200 );
@@ -478,9 +537,12 @@ class Document_Revisions {
 			$mimetype = $mime[ 'type' ];
 		else
 			$mimetype = 'image/' . substr( $file, strrpos( $file, '.' ) + 1 );
-
+			
 		//fake the filename
-		header ( 'Content-Disposition: attachment; filename="' . $post->post_name . $this->get_extension( wp_get_attachment_url( $revision->ID ) ) . '"' );
+		$filename = $post->post_name;
+		$filename .= ( $version == '' ) ? '' : __( '-revision-', 'wp-document-revisions' ) . $version;
+		$filename .= $this->get_extension( wp_get_attachment_url( $revision->ID ) );
+		header ( 'Content-Disposition: attachment; filename="' . $filename . '"' );
 
 		//filetype and length
 		header( 'Content-Type: ' . $mimetype ); // always send this
@@ -572,13 +634,13 @@ class Document_Revisions {
 		//If user has specified, that's it
 		if ( $dir = get_option( 'document_upload_directory' ) )
 			return $dir;
-		
+					
 		//If user hasn't specified, see if they have specified a generic upload path
 		if ( $dir = get_option( 'upload_path' ) )
-			return $dir;
+			return ABSPATH . $dir;
 		
 		//If no options set, default to wp-content/uploads
-		return get_home_path() . '/wp-content/uploads';
+		return ABSPATH . 'wp-content/uploads';
 						 	
  	}
  	
@@ -684,9 +746,12 @@ class Document_Revisions {
 		if ( !is_object( $post ) )
 			$post = get_post ( $post );
 						
-		//support for revissions amd attachments
-		if ( isset( $post->post_type ) && ( $post->post_type == 'revision' || $post->post_type == 'attachment' ) )
-			$post = get_post( $post->post_parent );
+		//support for revissions amd attachments 
+		//must be done separately so as not to override global post with post parent and cause all sorts of headaches elsewhere
+		if ( isset( $post->post_type ) && ( $post->post_type == 'revision' || $post->post_type == 'attachment' ) ) {
+			$parent = get_post( $post->post_parent );
+			return ( isset( $parent->post_type ) && $parent->post_type == 'document' );	
+		}
 		
 		return ( isset( $post->post_type ) && $post->post_type == 'document' );
 		
@@ -697,7 +762,15 @@ class Document_Revisions {
 	 * @since 0.5
 	 */
 	function do_feed_revision_log() {
-	
+		
+		//because we're in function scope, pass $post as a global
+		global $post; 
+		
+		//remove this filter to A) prevent trimming and B) to prevent WP from using the attachID if there's no revision log
+		remove_filter( 'get_the_excerpt', 'wp_trim_excerpt'  );
+		remove_filter( 'get_the_excerpt', 'twentyeleven_custom_excerpt_more' );
+
+		//include feed and die
 		include('revision-feed.php');
 		exit();	
 	
@@ -724,6 +797,9 @@ class Document_Revisions {
 	 */
 	function revision_feed_auth() {
 		global $wpdb;
+		
+		if ( !$this->verify_post_type() )
+			return;
 
 		if ( is_feed() && !$this->validate_feed_key() ) 
 			wp_die( __( 'Sorry, this is a private feed.', 'wp-document-revisions' ) );
@@ -748,11 +824,11 @@ class Document_Revisions {
 		$key = preg_replace( '/[^a-z0-9]/i', '', $_GET['key'] );
 
 		//verify length
-		if ( self::key_length != strlen( $key ) )
+		if ( self::$key_length != strlen( $key ) )
 			return false;
 
 		//lookup key
-		if ( $wpdb->get_var( $wpdb->prepare( "SELECT user_id FROM $wpdb->usermeta WHERE meta_key = %s AND meta_value = %s", 'wp_' . self::meta_key, $key ) ) )
+		if ( $wpdb->get_var( $wpdb->prepare( "SELECT user_id FROM $wpdb->usermeta WHERE meta_key = %s AND meta_value = %s", 'wp_' . self::$meta_key, $key ) ) )
 			return true;
 
 		return false;
@@ -769,7 +845,7 @@ class Document_Revisions {
 			
 		//verify current user can edit
 		//consider a specific permission check here
-		if ( !$_POST['post_id'] || !current_user_can( 'edit_post' , $_POST['post_id'] ) )
+		if ( !$_POST['post_id'] || !current_user_can( 'edit_post' , $_POST['post_id'] ) || !current_user_can( 'override_document_lock' ) )
 			wp_die( __( 'Not authorized', 'wp_document_revisions') );
 			
 		//verify that there is a lock
@@ -782,8 +858,10 @@ class Document_Revisions {
 		//get the current user ID
 		$current_user = wp_get_current_user();
 		
-		if ( $send_notice )
+		if ( apply_filters( 'send_document_override_notice', $send_notice ) )
 			$this->send_override_notice( $_POST['post_id'], $current_owner, $current_user->ID );
+			
+		do_action( 'document_lock_override', $_POST['post_id'], $current_user->ID, $current_owner );
 		
 		die( '1' );
 	
@@ -810,24 +888,185 @@ class Document_Revisions {
 		$post = get_post( $post_id );
 
 		//build the subject
-		$subject = sprintf( __( '%1$s: %2$s has overridden your lock on %3$2', 'wp_document_revisions' ), get_bloginfo( 'name' ), $current_user->display-name, $post->post_title );
+		$subject = sprintf( __( '%1$s: %2$s has overridden your lock on %3$s', 'wp_document_revisions' ), get_bloginfo( 'name' ), $current_user->display_name, $post->post_title );
 		$subject = apply_filters( 'lock_override_notice_subject', $subject );
 		
 		//build the message
-		$message = sprintf( __('Dear %s:', 'wp_document_revisions' ), $lock_owner->display-name) . "\n\n";
-		$message .= $current_user->display-name . ' (' . $current_user->user_email . ') ';
-		$message .= sprintf( __('has overridden your lock on the document %1$s (%2$s)', 'wp_document_revisions' ), $post->post_title,get_permalink( $post->ID ) ) . "\n\n";
+		$message = sprintf( __('Dear %s:', 'wp_document_revisions' ), $lock_owner->display_name) . "\n\n";
+		$message .= sprintf( __('%1$s (%2$s), has overridden your lock on the document %3$s (%4$s).', 'wp_document_revisions' ), $current_user->display_name,  $current_user->user_email, $post->post_title,get_permalink( $post->ID ) ) . "\n\n";
 		$message .= __('Any changes you have made will be lost.', 'wp_document_revisions' ) . "\n\n";
 		$message .= sprintf( __('- The %s Team', 'wp_document_revisions' ), get_bloginfo( 'name' ) );
 		$message = apply_filters( 'lock_override_notice_message', $message );
+		
+		apply_filters( 'document_lock_override_email', $message, $post_id, $current_user_id, $lock_owner );
 		
 		//send mail
 		return wp_mail( $lock_owner->user_email, $subject , $message );
 	
 	}
+		
+	/**
+	 * Adds doc-specific caps to all roles so that 3rd party plugins can manage them
+	 * Gives admins all caps
+	 
+	 * @since 1.0
+	 */
+	function add_caps() {
+	
+		$wp_roles = new WP_Roles();
+		
+		//default role => capability mapping; based off of _post options
+		//can be overridden by 3d party plugins
+		$defaults = array( 
+				'administrator' => 
+					array( 
+					    'edit_documents' => true,
+					    'edit_others_documents' => true, 
+					    'edit_private_documents' => true, 						
+					    'edit_published_documents' => true, 
+					    'read_documents' => true, 
+						'read_document_revisions' => true,
+					    'read_private_documents' => true, 
+					    'delete_documents' => true, 
+					    'delete_others_documents' => true, 
+					    'delete_private_documents' => true, 
+					    'delete_published_documents' => true, 
+					    'publish_documents' => true, 
+					    'override_document_lock' => true, 
+					),
+				'editor' => 
+					array( 
+					    'edit_documents' => true,
+					    'edit_others_documents' => true, 
+					    'edit_private_documents' => true, 						
+					    'edit_published_documents' => true, 
+					    'read_documents' => true, 
+						'read_document_revisions' => true,
+					    'read_private_documents' => true, 
+					    'delete_documents' => true, 
+					    'delete_others_documents' => true, 
+					    'delete_private_documents' => true, 
+					    'delete_published_documents' => true, 
+					    'publish_documents' => true, 
+					    'override_document_lock' => true, 
+					),
+				'author' =>
+					array( 
+					    'edit_document' => true,
+					    'edit_others_documents' => false, 
+					    'edit_private_documents' => false, 						
+					    'edit_published_documents' => true, 
+					    'read_documents' => true, 
+						'read_document_revisions' => true,
+					    'read_private_documents' => false, 
+					    'delete_documents' => true, 
+					    'delete_others_documents' => false, 
+					    'delete_private_documents' => false, 
+					    'delete_published_documents' => true, 
+					    'publish_documents' => true, 
+					    'override_document_lock' => false, 
+					),
+				'contributor' =>
+					array( 
+					    'edit_documents' => true,
+					    'edit_others_documents' => false, 
+					    'edit_private_documents' => false, 						
+					    'edit_published_documents' => false, 
+					    'read_documents' => true, 
+						'read_document_revisions' => true,
+					    'read_private_documents' => false, 
+					    'delete_documents' => true, 
+					    'delete_others_documents' => false, 
+					    'delete_private_documents' => false, 
+					    'delete_published_documents' => false, 
+					    'publish_documents' => false, 
+					    'override_document_lock' => false, 
+					),
+				'subscriber' =>
+					array( 
+					    'edit_documents' => false,
+					    'edit_others_documents' => false, 
+					    'edit_private_documents' => false, 						
+					    'edit_published_documents' => false, 
+					    'read_documents' => true, 
+						'read_document_revisions' => true,
+					    'read_private_documents' => false, 
+					    'delete_documents' => false, 
+					    'delete_others_documents' => false, 
+					    'delete_private_documents' => false, 
+					    'delete_published_documents' => false, 
+					    'publish_documents' => false, 
+					    'override_document_lock' => false, 
+					),
+				);
+		
+		foreach (  $wp_roles->role_names as $role=>$label ) { 
+			
+			//if the role is a standard role, map the default caps, otherwise, map as a subscriber
+			$caps = ( array_key_exists( $role, $defaults ) ) ? $defaults[$role] : $defaults['subscriber'];
+			
+			$caps = apply_filters( 'document_caps', $caps, $role );
+					
+			//loop and assign
+			foreach ( $caps as $cap=>$grant ) {	
+			
+				//check to see if the user already has this capability, if so, don't re-add as that would override grant		
+				if ( !isset( $wp_roles->roles[$role]['capabilities'][$cap] ) )	
+					$wp_roles->add_cap( $role, $cap, $grant );
+			}
+		}
+	
+	}
 	
 	/**
-	 * Remove before final
+	 * Removes Private or Protected from document titles in RSS feeds
+	 * @param string $prepend the sprintf formatted string to prepend to the title
+	 * @return string just the string
+	 * @since 1.0
+	 */
+	function no_title_prepend( $prepend ) {
+
+		if ( !$this->verify_post_type() ) 
+			return $prepend;
+						
+		return '%s';
+	
+	}
+	
+	/**
+	 * Adds revision number to document tiles
+	 * @param string $title the title
+	 * @return string the title possibly with the revision number
+	 * @since 1.0
+	 */
+	function add_revision_num_to_title( $title ) {
+		global $post;
+		
+		//verify post type
+		if ( !$this->verify_post_type() ) 
+			return $title;
+		
+		//if this is a document, and not a revision, just filter and return the title
+		if ( $post->post_type != 'revision' )
+			return apply_filters( 'document_title', $title );
+		
+		//get revision num
+		$revision_num = $this->get_revision_number( $post->ID );
+
+		//if for some reason there's no revision num
+		if ( !$revision_num )
+			return apply_filters( 'document_title', $title );
+		
+		//add title, apply filters, and return				
+		return apply_filters( 'document_title', sprintf( __('%s - Revision %d', 'wp-document-revisions' ), $title, $revision_num ) );	
+	}
+
+	/**
+	 * Used internal for debugging
+	 * Only visible to admins if WP_DEBUG is on
+	 * @param mixed $var the var to debug
+	 * @param bool $die whether to die after outputting
+	 * @since 0.5
 	 */
 	function debug( $var, $die = true ) {
 	
