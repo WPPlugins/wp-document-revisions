@@ -1,16 +1,18 @@
 === Plugin Name ===
-Contributors: benbalter, mitchoyoshitaka, jorbin, duck_, nacin
+Contributors: benbalter
 Donate link: http://ben.balter.com/
-Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management
+Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet
 Requires at least: 3.2
 Tested up to: 3.3
-Stable tag: 0.6
+Stable tag: 1.0
 
 A document management and version control plugin that allows teams of any size to collaboratively edit files and manage their workflow.
 
 == Description ==
 
 [WP Document Revisions](http://wordpress.org/extend/plugins/wp-document-revisions/) is a [document management](http://en.wikipedia.org/wiki/Document_management_system) and [version control](http://en.wikipedia.org/wiki/Revision_control) plugin. Built for time-sensitive and mission-critical projects, teams can collaboratively edit files of any format -- text documents, spreadsheets, images, sheet music... anything -- all the while, seamlessly tracking the document's progress as it moves through your organization's existing workflow.
+
+*Additional information, including a screencast of a typical use case, is available on the [WP Document Revisions page](http://ben.balter.com/2011/08/29/document-management-version-control-for-wordpress/).*
 
 **WP Document Revisions is three things:**
 
@@ -45,8 +47,6 @@ A document management and version control plugin that allows teams of any size t
 * Can move document upload folder to location outside of web root to further ensure government- and enterprise-grade security
 * Easily translated to your local language
 
-Want to give it a try? Simply [download WP Document Revisions](http://wordpress.org/extend/plugins/wp-document-revisions/) from the WordPress Plugin Repository.
-
 *WP Document Revisions was developed by a [law student and a business student](http://ben.balter.com) with a [grant from Google](http://code.google.com/soc/), and in close coordination with and under the watchful eye of WordPress.org's lead developers (Although neither relationship should imply an endorsement). Special thanks to Jon Cave, Aaron Jorbin, Mitcho Erlewine, and Andrew Nacin for their guidance.*
 
 == Screenshots ==
@@ -54,10 +54,47 @@ Want to give it a try? Simply [download WP Document Revisions](http://wordpress.
 
 == Installation ==
 
-1. Download and Install
-1. Upload a new document by clicking "Add Document" under the "Documents" Menu
+= Automatic Install =
+1. Login to your WordPress site as an Administrator, or if you haven't already, complete the famous [WordPress Five Minute Install](http://codex.wordpress.org/Installing_WordPress)
+2. Navigate to Plugins->Add New from the menu on the left
+3. Search for WP Document Revisions
+4. Click "Install"
+5. Click "Activate Now"
+
+= Manual Install =
+1. Download the plugin from the link in the top left corner
+2. Unzip the file, and upload the resulting "wp-document-revisions" folder to your "/wp-content/plugins directory" as "/wp-content/plugins/wp-document-revisions"
+3. Log into your WordPress install as an administrator, and navigate to the plugins screen from the left-hand menu
+4. Activate WP Document Revisions
 
 == Frequently Asked Questions ==
+
+= Does it work on Mac? PC? Mobile? =
+
+WP Document Revisions should work on just about any system with a browser. You can easily collaborate between, Mac, PC, and even Linux systems. Mobile browsers, such as iOS or Android should be able to download files, but may not be able to upload new versions in all cases.
+
+= What are the different levels of visibility? =
+
+Each document can have one of three "visibilities":
+* Private - visible only to logged in users (this can be further refined either based on users or based on the document's status)
+* Password Protected - Non-logged in users can view files, but they will require a document-specific password
+* Public - Anyone with the document's URL can download and view the file
+
+= How many people can access a document at a time? =
+
+A virtually unlimited number of people can *view* a document at the same time, but only one user can *edit* a document at a time.
+
+= While a file is "checked out" can others view it? What about a previous versions? =
+
+Yes.
+
+= Is there a time limit for checking out a file? =
+
+No. So long as the user remains on the document page (it's okay if the window is minimized, etc.), the user will retain the file lock. By default, administrators can override this lock at any time. The origin lock-holder will receive a notification.
+
+= Does it keep track of each individual's changes? =
+
+Yes and no. It will track who uploaded each version of the file, and will provide an opportunity to describe those changes. For more granular history, the plugin is designed to work with a format's unique history features, such as tracked changes in Microsoft Word.
 
 = How do permissions work? =
 
@@ -71,7 +108,47 @@ In short, any. By default, WordPress accepts [most common file types](http://en.
 
 WP Document Revisions was built from the ground up with security in mind. Each request for a file is run through WordPress's time-tested and proven authentication system (the same system that prevents private or un-published posts from being viewed) and documents filenames are hashed upon upload, thus preventing them from being accessed directly. For additional security, you can move the document upload folder above the web root, (via settings->media->document upload folder). Because WP Document Revisions relies on a custom capability, user permissions can be further refined to prevent certain user roles from accessing certain documents.
 
+= Is there any additional documentation? =
+
+In the top right corner of the edit document screen (where you upload the document or make other changes) and on the document list (where you can search or sort documents), there is a small menu labeled "help". Both should provide some contextual guidance. Additional information may be available on the [WP Document Revisions page](http://ben.balter.com/2011/08/29/document-management-version-control-for-wordpress/).
+
+= I keep getting a "file not found" every time I try to download a document, what gives? =
+
+Make sure you have [pretty permalinks](http://codex.wordpress.org/Using_Permalinks#Using_.22Pretty.22_permalinks) enabled, and that other posts are available via the domain.com/yyyy/mm/post/ format (rather than domain.com/?p=1234).
+
+= What happens if I lose internet connectivity while I have a file checked out? =
+
+WP Document Revisions will "ping" the server every minute to let it know that you have the file open. If for some reason you lose connectivity, the server will give you roughly a two minute grace period before it lifts the file lock. If it's brief (e.g., WiFi disconnected), you should be fine, but if it's for an extended period of time (e.g., a flight), you may find that someone else has checked the file out. You do not need to re-download the file (if no one else has modified it), simply remain on the document page to maintain the file lock.
+
+= Do you have any plans to implement a front end? =
+
+In short, "no", because everyone's use would be different. Although, you can always link directly to the permalink of any public document, which will always point the latest revision. The long answer, is "it's really easy to adapt a front end to your needs." One site I know of uses a combination of two plugins [count shortcode](http://wordpress.org/extend/plugins/count-shortcode/), which can make a front end to browse documents, especially in coordination with a [faceted search widget](http://wordpress.org/extend/plugins/faceted-search-widget/). Because documents are really posts, many built in WordPress features should work based on the query. You can modify it with a handful of filters or URL changes, e.g., <code>?post_type=document</code>. Also of note, the [code cookbook](https://github.com/benbalter/WP-Document-Revisions-Code-Cookbook) has an example of how to implement a [revision shortcode](https://github.com/benbalter/WP-Document-Revisions-Code-Cookbook/blob/master/revision-shortcode.php).
+
+= Can WP Document Revisions work in my language? = 
+Yes! WP Document Revisions has not been translated *yet*, but is designed to by fully internationalized.  If you enjoy the plugin and are interested in contributing a translation (it's super easy), please take a look at the [Translating WordPress](http://codex.wordpress.org/Translating_WordPress) page. If you do translate the plugin, please be sure to [contact the plugin author](http://ben.balter.com/contact/) so that it can be included in future releases for other to use.
+
+= Will in work with WordPress MultiSite = 
+Yes! Each site can have its own document repository (with the ability to give users different permissions on each repository), or you can create one shared document repository across all sites.
+
+= Will it work over HTTPS (SSL) =
+Yes. Just follow the [standard WordPress SSL instructions](http://codex.wordpress.org/Administration_Over_SSL).
+
+= Can I tag my documents? =
+Yes. You can use the [WP Document Revisions Custom Field Generator](http://wordpress.org/extend/plugins/wp-document-revisions-custom-taxonomy-and-field-generator/) to add tags, or can share your existing tags (e.g., the ones you use for posts) with documents.
+
+= Can I put my documents in folders? =
+WP Document Revisions doesn't use the traditional folder metaphor to organize files. Instead, the same document can be described multiple ways, or in folder terms, be in multiple folders at once. This gives you more control over your documents and how they are organized. You can add a folder taxonomy with the [WP Document Revisions Custom Field Generator](http://wordpress.org/extend/plugins/wp-document-revisions-custom-taxonomy-and-field-generator/). Be sure to select the "Hierarchical (like categories)" option.
+
 == Changelog ==
+
+= 1.0.1 =
+* Better handling of uploads in WordPress versions 3.3 and above
+* Added shadow to document menu icon (thanks to Ryan Imel of WPCandy.com)
+* Fixed E_WARNING level error for undefined index on workflow_state_nonce when saving posts with WP_DEBUG on
+* Corrected typos in contextual help dropdown
+
+= 1.0 =
+* Stable Release
 
 = 0.6 =
 * Release Candidate 1
