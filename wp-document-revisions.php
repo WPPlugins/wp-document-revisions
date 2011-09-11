@@ -3,7 +3,7 @@
 Plugin Name: WP Document Revisions
 Plugin URI: http://
 Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow.
-Version: 1.0
+Version: 1.0.1
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL2
@@ -282,7 +282,7 @@ class Document_Revisions {
 	 	
 	 	if ( $post == '' )
 	 		global $post;
-	 		 
+
 		return $this->get_extension( $this->get_latest_version_url( $post->ID ) );
 			
 	}
@@ -520,7 +520,9 @@ class Document_Revisions {
 			wp_die( __( '404 &#8212; File not found.', 'wp-document-revisions' ) );
 		}
 
-		if ( !current_user_can( 'read_document', $post->ID ) || ( $version && !current_user_can( 'read_document_revisions' ) ) )
+		if ( $post->post_status != 'publish' && 
+				( !current_user_can( 'read_document', $post->ID ) || 
+				( $version && !current_user_can( 'read_document_revisions' ) ) ) )
 			wp_die( __( 'You are not authorized to access that file.', 'wp-document-revisions' ) );
 		
 		do_action( 'serve_document', $post->ID, $file );
@@ -617,7 +619,7 @@ class Document_Revisions {
 	function get_latest_version_url( $id ) {
 	
 		$latest = $this->get_latest_version( $id );
-		
+
 		if ( !$latest )
 			return false;
 

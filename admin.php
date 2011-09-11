@@ -29,7 +29,8 @@ class Document_Revisions_Admin {
 		add_action( 'admin_init', array( &$this, 'enqueue_edit_scripts' ) );
 		add_action( '_wp_put_post_revision', array( &$this, 'revision_filter'), 10, 1 );
 		add_filter( 'default_hidden_meta_boxes', array( &$this, 'hide_postcustom_metabox'), 10, 2 );
-		
+		add_filter( 'plupload_success_handler', array(&$this, 'post_upload_cb_filter' ) );
+
 		//document list
 		add_filter( 'manage_edit-document_columns', array( &$this, 'add_workflow_state_column' ) );
 		add_action( 'manage_document_posts_custom_column', array( &$this, 'workflow_state_column_cb' ), 10, 2 );
@@ -57,7 +58,7 @@ class Document_Revisions_Admin {
 		
 		//cleanup
 		add_action( 'delete_post', array( &$this, 'delete_attachments_with_document'), 10, 1 );
-	
+			
 	}
 	
 	/**
@@ -128,16 +129,16 @@ class Document_Revisions_Admin {
 		if ( $screen_id == 'document' ) {
 			$contextual_help = __( '
 			<h4>Basic Usage</h4>
-			<p>This screen allows users to colaboratively edit documents and track their revision history. To begin, enter a title for the document, click <code>Upload New Version</code> and select the file from your computer.</p>
-			<p>Once sucefully uploaded, you can enter a revision log message, assign the document an author, and describe its current workflow state.</p>
+			<p>This screen allows users to collaboratively edit documents and track their revision history. To begin, enter a title for the document, click <code>Upload New Version</code> and select the file from your computer.</p>
+			<p>Once successfully uploaded, you can enter a revision log message, assign the document an author, and describe its current workflow state.</p>
 			<p>When done, simply click <code>Update</code> to save your changes</p>
 			<h4>Revision Log</h4>
 			<p>The revision log provides a short summary of the changes reflected in a particular revision. Used widely in the open-source community, it provides a comprehensive history of the document at a glance.</p>
 			<p>You can download and view previous versions of the document by clicking the timestamp in the revision log. You can also restore revisions by clicking the <code>restore</code> button beside the revision.</p>
 			<h4>Workflow State</h4>
-			<p>The workflow state field can be used to help team memebers understand at what stage a document sits within a particular organization&quot;s workflow. The field is optional, and can be customized or queried by clicking <code>Workflow States</code> on the left-hand side.</p>
+			<p>The workflow state field can be used to help team members understand at what stage a document sits within a particular organization&quot;s workflow. The field is optional, and can be customized or queried by clicking <code>Workflow States</code> on the left-hand side.</p>
 			<h4>Publishing Documents</h4>
-			<p>By default, uploaded documents are only accessible to logged in users. Documents can be published, thus making them accessable to the world, by toggling their visibility in the "Publish" box in the top right corner. Any document marked as published will be accessible to anyone with the proper URL.</p>', 'wp-document-revisions' );
+			<p>By default, uploaded documents are only accessible to logged in users. Documents can be published, thus making them accessible to the world, by toggling their visibility in the "Publish" box in the top right corner. Any document marked as published will be accessible to anyone with the proper URL.</p>', 'wp-document-revisions' );
 		}
 		
 		if ( $screen_id == 'edit-document' ) {
@@ -242,11 +243,11 @@ class Document_Revisions_Admin {
 		<div id="lock_override"><a href='media-upload.php?post_id=<?php echo $post->ID; ?>&TB_iframe=1&document=1' id='add_media' class='thickbox button' title='Upload Document' onclick='return false;' >Upload New Version</a></div>
 		<?php
 			$latest_version = $this->get_latest_version( $post->ID ); 
-			if ( $latest_version) {			
+			if ( $latest_version ) {			
 		?>
 		<p><strong><?php _e( 'Latest Version of the Document', 'wp-document-revisions' ); ?>:</strong>
 		<strong><a href="<?php echo get_permalink( $post->ID ); ?>" target="_BLANK"><?php _e( 'Download', 'wp-document-revisions' ); ?></a></strong><br />
-			<em><?php printf( __( 'Checked in <abbr class="timestamp" title="%1$s" id="%2$s">%3$s</abbr> ago by %4$s', 'wp-document-revisions' ), $latest_version->post_date, strtotime( $latest_version->post_date ), human_time_diff( get_the_modified_time( 'U' ), current_time( 'timestamp' ) ), get_the_author_meta( 'display_name', $latest_version->post_author ) ) ?></a></em>
+			<em><?php printf( __( 'Checked in <abbr class="timestamp" title="%1$s" id="%2$s">%3$s</abbr> ago by %4$s', 'wp-document-revisions' ), $latest_version->post_date, strtotime( $latest_version->post_date ), human_time_diff( get_the_modified_time( 'U' ), current_time( 'timestamp' ) ), get_the_author_meta( 'display_name', $post->post_author ) ) ?></a></em>
 		</p>
 		<?php } //end if latest version ?>
 		<div class="clear"></div>	
@@ -460,7 +461,7 @@ class Document_Revisions_Admin {
 	<?php }
 	
 	/**
-	 * Callback to inject JavaScript in page after upload is complete
+	 * Callback to inject JavaScript in page after upload is complete (pre 3.3)
 	 * @param int $id the ID of the attachment
 	 * @since 0.5
 	 */ 
@@ -478,7 +479,7 @@ class Document_Revisions_Admin {
 		?><script>
 		var attachmentID = <?php echo $id; ?>;
 		var extension = '<?php echo $extension; ?>';
-		jQuery(document).ready(function($) { $(this).trigger('documentUpload') });
+		jQuery(document).ready(function($) { postDocumentUpload( extension, attachmentID ) });
 		</script><?php 
 		
 		//get contents of output buffer
@@ -492,7 +493,7 @@ class Document_Revisions_Admin {
 	}
 	
 	/**
-	 * Ugly, Ugly hack to sneak post-upload JS into the iframe
+	 * Ugly, Ugly hack to sneak post-upload JS into the iframe *pre 3.3*
 	 * If there was a hook there, I wouldn't have to do this
 	 * @param string $meta dimensions / post meta
 	 * @returns string meta + js to process post
@@ -510,6 +511,21 @@ class Document_Revisions_Admin {
 		
 		return $meta;
 	
+	}
+	
+	/**
+	 * Post Upload Handle Callback filter for 3.3+ Plupload system
+	 * @param string $cb the original callback
+	 * @returns string the modified callback, default for all but document
+	 * @since 1.1
+	 */
+	function post_upload_cb_filter( $cb ) {
+		
+		if ( !$this->verify_post_type() )
+			return $cb;
+			
+		return 'postDocumentUpload';
+		
 	}
 	
 	/**
@@ -723,14 +739,14 @@ class Document_Revisions_Admin {
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE )
 			return;
 		
-		//nonce is a funny word	
-		if ( !wp_verify_nonce( $_POST['workflow_state_nonce'], plugin_basename( __FILE__ ) ) )
-			return;
-		
 		//verify CPT
 		if ( !$this->verify_post_type( $post_id ) )
 			return;
-		
+			
+		//nonce is a funny word	
+		if ( !wp_verify_nonce( $_POST['workflow_state_nonce'], plugin_basename( __FILE__ ) ) )
+			return;
+	
 		//check permissions
 		if ( !current_user_can( 'edit_post', $post_id ) )
 			return;
@@ -777,7 +793,7 @@ class Document_Revisions_Admin {
 			'lockNeedle' => __( 'is currently editing this'), //purposely left out text domain
 			'postUploadNotice' => __( '<div id="message" class="updated" style="display:none"><p>File uploaded successfully. Add a revision summary below (optional) or press <em>Update</em> to save your changes.</p></div>'),
 			'lostLockNotice' => __('Your lock on the document %s has been overridden. Any changes will be lost.', 'wp_document_revisions' ),
-			'lockError' => __( 'An error has occured, please try reloading the page.', 'wp_document_revisions' ),
+			'lockError' => __( 'An error has occurred, please try reloading the page.', 'wp_document_revisions' ),
 			'lostLockNoticeTitle' => __( 'Lost Document Lock', 'wp-document-revisions' ),
 			'lostLockNoticeLogo' => admin_url('images/logo.gif'),
 			'minute' => __('%d mins', 'wp-document-revisions'),

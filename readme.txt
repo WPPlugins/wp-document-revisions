@@ -4,7 +4,7 @@ Donate link: http://ben.balter.com/
 Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet
 Requires at least: 3.2
 Tested up to: 3.3
-Stable tag: 1.0
+Stable tag: 1.0.1
 
 A document management and version control plugin that allows teams of any size to collaboratively edit files and manage their workflow.
 
@@ -146,6 +146,8 @@ WP Document Revisions doesn't use the traditional folder metaphor to organize fi
 * Added shadow to document menu icon (thanks to Ryan Imel of WPCandy.com)
 * Fixed E_WARNING level error for undefined index on workflow_state_nonce when saving posts with WP_DEBUG on
 * Corrected typos in contextual help dropdown
+* Fixed permission issue where published documents were not accessible to non-logged in users
+* Fixed last-modified author not displaying the proper author on document-edit screen
 
 = 1.0 =
 * Stable Release
@@ -156,3 +158,11 @@ WP Document Revisions doesn't use the traditional folder metaphor to organize fi
 
 = 0.5 =
 * Initial release
+
+= 0.1 =
+* Proof of concept prototype
+
+== Upgrade Notice ==
+
+= 1.0 =
+Minor fixes and improvements
