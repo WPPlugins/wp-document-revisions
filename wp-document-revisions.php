@@ -1,9 +1,9 @@
 <?php
 /*
 Plugin Name: WP Document Revisions
-Plugin URI: http://
+Plugin URI: http://ben.balter.com/2011/08/29/wp-document-revisions-document-management-version-control-wordpress/
 Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow.
-Version: 1.0.1
+Version: 1.0.2
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL2
@@ -817,6 +817,7 @@ class Document_Revisions {
 	function validate_feed_key() {
 	
 		global $wpdb;
+	 
 	
 		//verify key exists
 		if ( empty( $_GET['key'] ) )
@@ -830,7 +831,7 @@ class Document_Revisions {
 			return false;
 
 		//lookup key
-		if ( $wpdb->get_var( $wpdb->prepare( "SELECT user_id FROM $wpdb->usermeta WHERE meta_key = %s AND meta_value = %s", 'wp_' . self::$meta_key, $key ) ) )
+		if ( $wpdb->get_var( $wpdb->prepare( "SELECT user_id FROM $wpdb->usermeta WHERE meta_key = %s AND meta_value = %s", $wpdb->prefix . self::$meta_key, $key ) ) )
 			return true;
 
 		return false;
