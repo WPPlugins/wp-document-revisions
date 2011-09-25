@@ -64,7 +64,32 @@ jQuery(document).ready( function($) {
 			if ( hasUpload )
 				wp_document_revisions_autosave_enable_buttons();
 		}
+	
+		//if post status is changed, enable the submit button so the change can be saved
+		$('#misc-publishing-actions a').click( function(){
 		
+			//re-enabled the submit button
+			$(':button, :submit', '#submitpost').removeAttr('disabled');
+			
+		});
+		
+		//if any metabox is changed, allow submission
+		$('input, select').live('change', function() {
+		
+			//re-enabled the submit button
+			$(':button, :submit', '#submitpost').removeAttr('disabled');
+			
+		});
+		
+		//if any metabox is changed, allow submission
+		$('input[type=text], textarea').live('keyup', function() {
+		
+			//re-enabled the submit button
+			$(':button, :submit', '#submitpost').removeAttr('disabled');
+			
+		});		
+		
+				
 	}	
 	
 	//Callback to handle post autosave action
@@ -88,22 +113,6 @@ jQuery(document).ready( function($) {
 			location.reload(true);
 		}
 	
-	});
-	
-	//if post status is changed, enable the submit button so the change can be saved
-	$('#misc-publishing-actions a').click( function(){
-
-	//re-enabled the submit button
-		$(':button, :submit', '#submitpost').removeAttr('disabled');
-		
-	});
-	
-	//if any metabox is changed, allow submission
-	$('input, select, textarea').live('change', function() {
-
-		//re-enabled the submit button
-		$(':button, :submit', '#submitpost').removeAttr('disabled');
-		
 	});
 
 	//backwards compatibility for pre, 3.3 versions

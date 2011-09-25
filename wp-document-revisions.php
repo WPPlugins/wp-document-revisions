@@ -3,7 +3,7 @@
 Plugin Name: WP Document Revisions
 Plugin URI: http://ben.balter.com/2011/08/29/wp-document-revisions-document-management-version-control-wordpress/
 Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow.
-Version: 1.0.2
+Version: 1.0.3
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL2
@@ -30,6 +30,7 @@ class Document_Revisions {
 		add_action( 'init', array( &$this, 'register_ct' ) );
 		add_action( 'admin_init', array( &$this, 'initialize_workflow_states' ) );
 		register_activation_hook( __FILE__, array( &$this, 'add_caps' ) );
+		add_filter( 'the_content', array( &$this, 'content_filter' ), 1 );
 
 		//rewrites and permalinks
 		add_filter( 'rewrite_rules_array' , array( &$this, 'revision_rewrite' ) );		
@@ -283,7 +284,7 @@ class Document_Revisions {
 	 	if ( $post == '' )
 	 		global $post;
 
-		return $this->get_extension( $this->get_latest_version_url( $post->ID ) );
+		return $this->get_extension( $this->get_latest_revision_url( $post->ID ) );
 			
 	}
 	
@@ -317,6 +318,9 @@ class Document_Revisions {
 		//documents in the form of yyyy/mm/[slug]-revision-##.[extension], yyyy/mm/[slug]-revision-##.[extension]/
 		$my_rules['documents/([0-9]{4})/([0-9]{1,2})/([^.]+)\.[A-Za-z0-9]{3,4}/?$'] = 'index.php?year=$matches[1]&monthnum=$matches[2]&document=$matches[3]';
 		
+		// site.com/documents/ should list all documents that user has access to (private, public)
+		$my_rules['documents/?$'] = 'index.php?post_type=document';
+		
 		$my_rules = apply_filters( 'document_rewrite_rules', $my_rules, $rules );
 			
 		return $my_rules + $rules;
@@ -342,6 +346,8 @@ class Document_Revisions {
 	 * @since 0.5
 	 */
 	function permalink( $link, $post, $leavename, $sample = '' ) {
+	
+		global $wp_rewrite;
 
 		//if this isn't our post type, kick
 		if( !$this->verify_post_type( $post ) )
@@ -354,10 +360,14 @@ class Document_Revisions {
 			$parent->post_name = $parent->post_name . __('-revision-', 'wp-document-revisions') . $revision_num;
 			$post = $parent;
 		}
+		
+		//if no permastruct
+		if ( $wp_rewrite->permalink_structure == '' ) 
+			return site_url( '?post_type=document&p=' . $post->ID );
 
 		// build documents/yyyy/mm/slug		 
 		$extension = $this->get_file_type( $post );
-		
+
 		$timestamp = strtotime($post->post_date);
 		$link = home_url() . '/documents/' . date('Y',$timestamp) . '/' . date('m',$timestamp) . '/';
 		$link .= ( $leavename ) ? '%document%' : $post->post_name;
@@ -410,11 +420,17 @@ class Document_Revisions {
 		//get the actual post
 		$post = get_post( $postID );
 		
+		if ( !$post )
+			return false;
+		
 		//correct the modified date
 		$post->post_date = date( 'Y-m-d H:i:s', get_the_modified_time( 'U' ) );
 		
 		//grab the post author
 		$post_author = $post->post_author;
+		
+		//fix for Quotes in the most recent post because it comes from get_post
+		$post->post_excerpt = html_entity_decode( $post->post_excerpt );
 		
 		//get revisions, and prepend the post
  		$revs = wp_get_post_revisions( $postID, array( 'order' => 'DESC' ) );
@@ -432,7 +448,7 @@ class Document_Revisions {
 				$rev->post_author = $post_author;
 		
 		}
-
+		
 		return $revs;
 				
  	}
@@ -504,14 +520,14 @@ class Document_Revisions {
 		$version = get_query_var( 'revision' );
 		
 		//if there's not a post revision given, default to the latest
-		if ( !$version ) {
-			$revision = $this->get_latest_version( $post->ID );
-		} else { 
+		if ( !$version ) 
+			$rev_id = $this->get_latest_revision( $post->ID );
+		else 
 			$rev_id = $this->get_revision_id ( $version, $post->ID );
-			$rev_post = get_post ( $rev_id );
-			$revision = get_post( $rev_post->post_content );
-		}
-			
+		
+		$rev_post = get_post ( $rev_id );
+		$revision = get_post( $rev_post->post_content );
+
 		$file = get_attached_file( $revision->ID );
 		
 		//return 404 if the file is a dud or malformed
@@ -589,25 +605,39 @@ class Document_Revisions {
 	}
 	
 	/**
+	 * Depricated for consistency of terms
+	 */
+	function get_latest_version( $id ) {
+		_deprecated_function( __FUNCTION__, '1.0.3 of WP Document Revisions', 'get_latest_version' );
+		return $this->get_latest_revision( $id );
+	}
+	
+	/**
 	 * Given a post ID, returns the latest revision attachment
 	 * @param int $id Post ID
 	 * @returns object latest revision object
-	 *
 	 */
-	function get_latest_version( $id ) {
+	function get_latest_revision( $id ) {
 	
-		$post = get_post( $id );
+		$revisions = $this->get_revisions( $id );
 		
-		//verify post type
-		if ( !$this->verify_post_type( $post ) )
+		if ( !$revisions )
 			return false;
 		
 		//verify that there's an upload ID in the content field
-		if ( !is_numeric( $post->post_content ) )
+		if ( !is_numeric( $revisions[0]->post_content ) )
 			return false;
 			
-		return get_post( $post->post_content );	
+		return $revisions[0];
 		
+	}
+	
+	/**
+	 * Deprecated for consistency sake
+	 */
+	function get_latest_version_url( $id ) {
+		_deprecated_function( __FUNCTION__, '1.0.3 of WP Document Revisions', 'get_latest_revision_url' );
+		return $this->get_latest_revision_url( $id );
 	}
 	
 	/**
@@ -616,14 +646,14 @@ class Document_Revisions {
 	 * @return string|bool URL to revision or false if no attachment
 	 * @since 0.5
 	 */
-	function get_latest_version_url( $id ) {
+	function get_latest_revision_url( $id ) {
 	
-		$latest = $this->get_latest_version( $id );
+		$latest = $this->get_latest_revision( $id );
 
 		if ( !$latest )
 			return false;
 
-		return wp_get_attachment_url( $latest->ID );				
+		return wp_get_attachment_url( $latest->post_content );				
 	}
 
 	/**
@@ -917,7 +947,7 @@ class Document_Revisions {
 	function add_caps() {
 	
 		$wp_roles = new WP_Roles();
-		
+
 		//default role => capability mapping; based off of _post options
 		//can be overridden by 3d party plugins
 		$defaults = array( 
@@ -955,7 +985,7 @@ class Document_Revisions {
 					),
 				'author' =>
 					array( 
-					    'edit_document' => true,
+					    'edit_documents' => true,
 					    'edit_others_documents' => false, 
 					    'edit_private_documents' => false, 						
 					    'edit_published_documents' => true, 
@@ -1062,6 +1092,22 @@ class Document_Revisions {
 		
 		//add title, apply filters, and return				
 		return apply_filters( 'document_title', sprintf( __('%s - Revision %d', 'wp-document-revisions' ), $title, $revision_num ) );	
+	}
+	
+	/**
+	 * Prevents Attachment ID from being displayed on front end
+	 * @param string $content the post content
+	 * @param int $postID the post ID
+	 * @returns string either the original content or none
+	 * @since 1.0.3
+	 */
+	function content_filter( $content ) {
+		
+		if ( !$this->verify_post_type( ) )
+			return $content;
+	
+		return '';
+		
 	}
 
 	/**
