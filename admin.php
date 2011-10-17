@@ -3,6 +3,7 @@
 class Document_Revisions_Admin {
 
 	static $parent;
+	static $instance;
 
 	/**
 	 * Register's admin hooks
@@ -11,6 +12,8 @@ class Document_Revisions_Admin {
 	 */
 	function __construct( &$instance = null) {
 			
+		self::$instance = &$this;
+
 		//create or store parent instance
 		if ( $instance === null ) 
 			self::$parent = new Document_Revisions;
@@ -32,6 +35,7 @@ class Document_Revisions_Admin {
 		add_filter( 'plupload_success_handler', array(&$this, 'post_upload_cb_filter' ) );
 
 		//document list
+		add_filter( 'manage_edit-document_columns', array( &$this, 'rename_author_column' ) );
 		add_filter( 'manage_edit-document_columns', array( &$this, 'add_workflow_state_column' ) );
 		add_action( 'manage_document_posts_custom_column', array( &$this, 'workflow_state_column_cb' ), 10, 2 );
 
@@ -247,7 +251,7 @@ class Document_Revisions_Admin {
 		?>
 		<p><strong><?php _e( 'Latest Version of the Document', 'wp-document-revisions' ); ?>:</strong>
 		<strong><a href="<?php echo get_permalink( $post->ID ); ?>" target="_BLANK"><?php _e( 'Download', 'wp-document-revisions' ); ?></a></strong><br />
-			<em><?php printf( __( 'Checked in <abbr class="timestamp" title="%1$s" id="%2$s">%3$s</abbr> ago by %4$s', 'wp-document-revisions' ), $latest_version->post_date, strtotime( $latest_version->post_date ), human_time_diff( get_the_modified_time( 'U' ), current_time( 'timestamp' ) ), get_the_author_meta( 'display_name', $latest_version->post_author ) ) ?></a></em>
+			<em><?php printf( __( 'Checked in <abbr class="timestamp" title="%1$s" id="%2$s">%3$s</abbr> ago by %4$s', 'wp-document-revisions' ), $latest_version->post_date, strtotime( $latest_version->post_date ), human_time_diff( get_post_modified_time( 'U', null, $post->ID ), current_time( 'timestamp' ) ), get_the_author_meta( 'display_name', $latest_version->post_author ) ) ?></a></em>
 		</p>
 		<?php } //end if latest version ?>
 		<div class="clear"></div>	
@@ -653,6 +657,20 @@ class Document_Revisions_Admin {
 	}
 	
 	/**
+	 * Renames author column on document list to "owner"
+	 * @param array $defaults the default column labels
+	 * @returns array the modified column labels
+	 * @since 1.0.4
+	 */
+	function rename_author_column ( $defaults ) {
+	
+		if ( isset( $defaults['author'] ) )
+			$defaults['author'] = __( 'Owner', 'wp-document-revisions' );
+				
+		return $defaults;
+	}
+	
+	/**
 	 * Splices workflow state column as 2nd (3rd) column on documents page
 	 * @since 0.5
 	 * @param array $defaults the original columns
@@ -697,7 +715,7 @@ class Document_Revisions_Admin {
 			return;
 		
 		//output (no return)
-		echo $state[0]->name;
+		echo '<a href="' . esc_url( add_query_arg( 'workflow_state', $state[0]->slug) ) . '">' . $state[0]->name . '</a>';
 		
 	}
 	

@@ -1,10 +1,10 @@
 === Plugin Name ===
 Contributors: benbalter
-Donate link: http://ben.balter.com/
+Donate link: http://ben.balter.com/donate/
 Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet
 Requires at least: 3.2
 Tested up to: 3.3
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 
 A document management and version control plugin that allows teams of any size to collaboratively edit files and manage their workflow.
 
@@ -153,6 +153,13 @@ WP Document Revisions doesn't use the traditional folder metaphor to organize fi
 
 == Changelog ==
 
+= 1.0.4 =
+* Significant performance improvements (now relies on wp_cache)
+* Feed improvements (performance improvements, more consistent handling of authors and timestamps)
+* Workflow States in documents list are now link to a list of all documents in that workflow state
+* Changed "Author" column heading to "Owner" in documents list to prevent confusion
+* If a revision's attachment ID is unknown, the plugin now defaults to the latest attached file, rather than serving a 404
+
 = 1.0.3 =
 * A list of all documents a user (or visitor) has permission to view is now available at yourdomain.com/documents/
 * Changed functions get_latest_version and get_latest_version_url to "revision" instead of "version" for consistency
@@ -188,6 +195,9 @@ WP Document Revisions doesn't use the traditional folder metaphor to organize fi
 * Proof of concept prototype
 
 == Upgrade Notice ==
+
+= 1.0.4 =
+* Significant performance improvements, interface improvements, better feed handling, and bug fixes
 
 = 1.0.3 =
 * Minor improvements to revision handling, permalinks, permissions, the edit document screen, and front-end compatibility
