@@ -3,7 +3,7 @@
 Plugin Name: WP Document Revisions
 Plugin URI: http://ben.balter.com/2011/08/29/wp-document-revisions-document-management-version-control-wordpress/
 Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow.
-Version: 1.0.5
+Version: 1.1
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL2
@@ -61,6 +61,9 @@ class Document_Revisions {
 		
 		//cache
 		add_action( 'save_post', array( &$this, 'clear_cache' ), 10, 1 );
+		
+		//edit flow
+		add_action( 'plugins_loaded', array( &$this, 'edit_flow_support' ) );
 		
 	}
 
@@ -235,12 +238,18 @@ class Document_Revisions {
 
 	/**
 	 * Checks if document is locked, if so, returns the lock holder's name
-	 * @param object $post the post object
+	 * @param object|int $post the post object or postID
 	 * @returns bool|string false if no lock, user's display name if locked
 	 * @since 0.5
 	 */
 	function get_document_lock( $post ) {
 	
+		if ( !is_object( $post ) )
+			$post = get_post( $post );
+	
+		if ( !$post )
+			return false;
+
 		//get the post lock
 		if ( !( $user = wp_check_post_lock( $post->ID ) ) ) 
 			$user = false;
@@ -1153,8 +1162,14 @@ class Document_Revisions {
 			return $title;
 		
 		//if this is a document, and not a revision, just filter and return the title
-		if ( $post->post_type != 'revision' )
-			return apply_filters( 'document_title', sprintf( __( '%s - Latest Revision', 'wp-document-revisions'), $title ) );
+		if ( $post->post_type != 'revision' ) {
+		
+			if ( is_feed() )
+				$title = sprintf( __( '%s - Latest Revision', 'wp-document-revisions'), $title );
+		
+			return apply_filters( 'document_title',  $title ); 
+		
+		}	
 		
 		//get revision num
 		$revision_num = $this->get_revision_number( $post->ID );
@@ -1185,6 +1200,30 @@ class Document_Revisions {
 	
 		return '';
 		
+	}
+	
+	/**
+	 * Provides support for edit flow and disables the default workflow state taxonomy
+	 */
+	function edit_flow_support() {
+		
+		if ( !class_exists( 'edit_flow' ) || !apply_filters( 'document_revisions_use_edit_flow', true ) )
+			return false;
+
+		//post caps
+		add_post_type_support( 'document',  array( 
+						'ef_custom_statuses', 
+						'ef_editorial_comments', 
+						'ef_notifications', 
+						'ef_editorial_metadata',
+						'ef_calendar', 
+					) 		
+				 );
+		
+		//remove workflow state CT
+		remove_action( 'admin_init', array( &$this, 'initialize_workflow_states' ) );
+		remove_action( 'init', array( &$this, 'register_ct' ) );
+	
 	}
 
 	/**

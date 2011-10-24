@@ -11,7 +11,7 @@ class Document_Revisions_Admin {
 	 * @since 0.5
 	 */
 	function __construct( &$instance = null) {
-			
+		
 		self::$instance = &$this;
 
 		//create or store parent instance
@@ -22,8 +22,9 @@ class Document_Revisions_Admin {
 			
 		//help and messages
 		add_filter( 'post_updated_messages', array(&$this, 'update_messages') );
-		add_action( 'contextual_help',array(&$this, 'add_help_text'), 10, 3 );
-
+		add_action( 'contextual_help', array(&$this, 'add_help_text'), 10, 3 ); //pre-3.3
+		add_action( 'admin_head', array(&$this, 'add_help_tab') ); //3.3+
+		
 		//edit document screen
 	 	add_action( 'admin_head', array( &$this, 'make_private' ) );
 	 	add_filter( 'media_meta', array( &$this, 'media_meta_hack'), 10, 1);
@@ -38,6 +39,8 @@ class Document_Revisions_Admin {
 		add_filter( 'manage_edit-document_columns', array( &$this, 'rename_author_column' ) );
 		add_filter( 'manage_edit-document_columns', array( &$this, 'add_workflow_state_column' ) );
 		add_action( 'manage_document_posts_custom_column', array( &$this, 'workflow_state_column_cb' ), 10, 2 );
+		add_filter( 'manage_edit-document_columns', array( &$this, 'add_currently_editing_column' ), 20 );
+		add_action( 'manage_document_posts_custom_column', array( &$this, 'currently_editing_column_cb' ), 10, 2 );
 
 		//settings
 		add_action( 'admin_init', array( &$this, 'settings_fields') );
@@ -62,6 +65,9 @@ class Document_Revisions_Admin {
 		
 		//cleanup
 		add_action( 'delete_post', array( &$this, 'delete_attachments_with_document'), 10, 1 );
+		
+		//edit flow support
+		add_action( 'admin_init', array( &$this, 'edit_flow_admin_support' ) );
 			
 	}
 	
@@ -121,37 +127,95 @@ class Document_Revisions_Admin {
 	}
 	
 	/**
-	 * Registers help text with WP
-	 * @todo the help text
+	 * Adds help tabs to 3.3+ help tab API
+	 * @since 1.1
+	 * @uses get_help_text()
+	 */
+	function add_help_tab( ) {
+
+		$screen = get_current_screen();
+
+		//the class WP_Screen won't exist pre-3.3
+		if ( !class_exists( 'WP_Screen' ) || !$screen || $screen->post_type != 'document' )
+			return $screen;
+
+		$help = $this->get_help_text( );
+		
+		//loop through each tab in the help array and add
+		foreach ( $help as $title => $content ) {
+			$screen->add_help_tab( array( 
+				'title' => $title,
+				'id' => str_replace( ' ', '_', $title ),
+				'content' => $content,
+			) );
+		}
+			
+	}
+	
+	/**
+	 * Helper function to provide help text as either an array or as a string
+	 * @param object $screen the current screen
+	 * @param bool $return_array whether to return as an array or string
+	 * @returns array|string the help text
+	 * @since 1.1
+	 */
+	function get_help_text( $screen = null, $return_array = true ) {
+		
+		if ( $screen == null )	
+			$screen = get_current_screen();
+
+		//parent key is the id of the current screen
+		//child key is the title of the tab
+		//value is the help text (as HTML)
+		$help = array( 
+				'document' => array( 
+					__( 'Basic Usage', 'wp-document-revisions' ) => 	
+									__(	'<p>This screen allows users to collaboratively edit documents and track their revision history. To begin, enter a title for the document, click <code>Upload New Version</code> and select the file from your computer.</p>
+										<p>Once successfully uploaded, you can enter a revision log message, assign the document an author, and describe its current workflow state.</p>
+										<p>When done, simply click <code>Update</code> to save your changes</p>', 'wp-document-revisions' ),
+					__( 'Revision Log', 'wp-document-revisions' ) => 	
+									__( '<p>The revision log provides a short summary of the changes reflected in a particular revision. Used widely in the open-source community, it provides a comprehensive history of the document at a glance.</p>
+										<p>You can download and view previous versions of the document by clicking the timestamp in the revision log. You can also restore revisions by clicking the <code>restore</code> button beside the revision.</p>', 'wp-document-revisions' ),
+					__( 'Workflow State', 'wp-document-revisions' ) => 
+									__( '<p>The workflow state field can be used to help team members understand at what stage a document sits within a particular organization&quot;s workflow. The field is optional, and can be customized or queried by clicking <code>Workflow States</code> on the left-hand side.</p>', 'wp-document-revisions' ) ,
+					__( 'Publishing Documents', 'wp-document-revisions' ) => 
+									__( '<p>By default, uploaded documents are only accessible to logged in users. Documents can be published, thus making them accessible to the world, by toggling their visibility in the "Publish" box in the top right corner. Any document marked as published will be accessible to anyone with the proper URL.</p>', 'wp-document-revisions' ),
+								),
+				'edit-document' => array(
+					__( 'Documents', 'wp-document-revisions' ) => 
+									__( '<p>Below is a all documents to which you have access. Click the document title to edit the document or download the latest version.</p> 
+									<p>To add a new document, click <strong>Add Document</strong> on the left-hand side.</p>
+									<p>To view all documents at a particular workflow state, click <strong>Workflow States</strong> in the menu on the left.</p>', 'wp-document-revisions' ), 
+								),
+				);
+		
+		//if we don't have any help text for this screen, just kick		
+		if ( !isset( $help[ $screen->id] ) )
+			return false;
+		
+		if ( $return_array )
+			return apply_filters( 'document_help_array', $help[ $screen->id], $screen );
+		
+		//convert array into string for pre-3.3 compatability
+		$output = '';
+		foreach ( $help[ $screen->id] as $label => $text )
+			$output .= '<h4>' . __( $label, 'wp-document-revisions' ) . '</h4>' . __( $text, 'wp-document-revisions' );
+		
+		return apply_filters( 'document_help', $output, $screen );
+		
+	}
+	
+	/**
+	 * Registers help text with WP for pre-3.3 versions
+	 * @uses get_hel_text()
 	 * @since 0.5
 	 */
 	function add_help_text( $contextual_help, $screen_id, $screen ) { 
 
 		if ( isset( $screen->post_type) && $screen->post_type != 'document' )
 			return $contextual_help;
-		
-		if ( $screen_id == 'document' ) {
-			$contextual_help = __( '
-			<h4>Basic Usage</h4>
-			<p>This screen allows users to collaboratively edit documents and track their revision history. To begin, enter a title for the document, click <code>Upload New Version</code> and select the file from your computer.</p>
-			<p>Once successfully uploaded, you can enter a revision log message, assign the document an author, and describe its current workflow state.</p>
-			<p>When done, simply click <code>Update</code> to save your changes</p>
-			<h4>Revision Log</h4>
-			<p>The revision log provides a short summary of the changes reflected in a particular revision. Used widely in the open-source community, it provides a comprehensive history of the document at a glance.</p>
-			<p>You can download and view previous versions of the document by clicking the timestamp in the revision log. You can also restore revisions by clicking the <code>restore</code> button beside the revision.</p>
-			<h4>Workflow State</h4>
-			<p>The workflow state field can be used to help team members understand at what stage a document sits within a particular organization&quot;s workflow. The field is optional, and can be customized or queried by clicking <code>Workflow States</code> on the left-hand side.</p>
-			<h4>Publishing Documents</h4>
-			<p>By default, uploaded documents are only accessible to logged in users. Documents can be published, thus making them accessible to the world, by toggling their visibility in the "Publish" box in the top right corner. Any document marked as published will be accessible to anyone with the proper URL.</p>', 'wp-document-revisions' );
-		}
-		
-		if ( $screen_id == 'edit-document' ) {
-			$contextual_help = __( '<p>Below is a all documents to which you have access. Click the document title to edit the document or download the latest version.</p> 
-			
-			<p>To add a new document, click <strong>Add Document</strong> on the left-hand side.</p>
-			
-			<p>To view all documents at a particular workflow state, click <strong>Workflow States</strong> in the menu on the left.</p>', 'wp-document-revisions' );
-		}		
+	
+		$contextual_help = $this->get_help_text( $screen, false );
 		
 		return apply_filters( 'document_help', $contextual_help );
 	}
@@ -170,13 +234,15 @@ class Document_Revisions_Admin {
 		remove_meta_box( 'tagsdiv-workflow_state', 'document', 'side' );
 		
 		//add our meta boxes
-		add_meta_box( 'revision-summary', __('Revision Summary', 'wp-document-revisions'), array(&$this, 'revision_summary_cb'), 'document', 'normal', 'default' );
+		add_meta_box( 'revision-summary', __('Revision Summary', 'wp-document-revisions'), array(&$this, 'revision_summary_cb'), 'document', 'high', 'default' );
 		add_meta_box( 'document', __('Document', 'wp-document-revisions'), array(&$this, 'document_metabox'), 'document', 'normal', 'high' );
 		
 		if ( $post->post_content != '' )
 			add_meta_box('revision-log', 'Revision Log', array( &$this, 'revision_metabox'), 'document', 'normal', 'low' );
 		
-		add_meta_box( 'workflow-state', __('Workflow State', 'wp-document-revisions'), array( &$this, 'workflow_state_metabox_cb'), 'document', 'side', 'default' );
+		if ( taxonomy_exists( 'workflow_state' ) )
+			add_meta_box( 'workflow-state', __('Workflow State', 'wp-document-revisions'), array( &$this, 'workflow_state_metabox_cb'), 'document', 'side', 'default' );
+		
 		add_action( 'admin_head', array( &$this, 'admin_css') );
 
 		//move author div to make room for ours
@@ -372,7 +438,7 @@ class Document_Revisions_Admin {
 			return $dir;
 		
 		//dir changed, throw warning
-		$msg = __( 'Document upload directory changed, but existing uploads may need to be moved to the new folder to ensure they remain accessable.', 'wp-document-revisions' );
+		$msg = __( 'Document upload directory changed, but existing uploads may need to be moved to the new folder to ensure they remain accessible.', 'wp-document-revisions' );
 		add_settings_error( 'document_upload_directory', 'document-upload-dir-change', $msg, 'updated' );
 
 		//trim and return
@@ -720,6 +786,52 @@ class Document_Revisions_Admin {
 	}
 	
 	/**
+	 * Splices in Currently Editing column to document list
+	 * @param array $defaults the original columns
+	 * @returns array our spliced columns
+	 * @since 1.1
+	 */
+	function add_currently_editing_column( $defaults ) {
+		
+		//get checkbox, title, and workflow state
+		$output = array_slice( $defaults, 0, 3 );
+		
+		//splice in workflow state
+		$output['currently_editing'] = __( 'Currently Editing', 'wp-document-revisions' );
+		
+		//get the rest of the columns
+		$output = array_merge( $output, array_slice( $defaults, 2 ) );
+		
+		//return
+		return $output;
+	}
+	
+	/**
+	 * Callback to output data for currently editing column
+	 * @param string $column_name the name of the column being propegated
+	 * @param int $post_id the ID of the post being displayed
+	 * @since 1.1
+	 */
+	function currently_editing_column_cb( $column_name, $post_id ) {
+
+		//verify column
+		if ( $column_name != 'currently_editing' )
+			return;
+		
+		//verify post type
+		if ( !$this->verify_post_type( $post_id ) )
+			return;
+		
+		$lock = $this->get_document_lock( $post_id );
+
+		//output will be display name, if any
+		if ( $lock )
+			echo $lock;
+		
+	}
+
+	
+	/**
 	 * Callback to generate metabox for workflow state
 	 * @param object $post the post object
 	 * @since 0.5
@@ -798,7 +910,7 @@ class Document_Revisions_Admin {
 		<?php _e( 'Document Owner', 'wp_document_revisions' ); ?>: 
 		<?php
 		wp_dropdown_users( array(
-			'who' => 'authors',
+			'who' => apply_filters( 'document_revisions_owners', '' ),
 			'name' => 'post_author_override',
 			'selected' => empty($post->ID) ? $user_ID : $post->post_author,
 			'include_selected' => true
@@ -851,6 +963,11 @@ class Document_Revisions_Admin {
 		
 		//get a list of document IDs and add to query as post_parent not in clause
 		$docs = $wpdb->get_col("SELECT ID from $wpdb->posts WHERE post_type = 'document'");
+		
+		//no docs found, prevent SQL error, see http://bit.ly/oGrvlb 
+		if ( empty( $docs ) )
+			return $query;
+			
 		$query .= ' AND post_parent NOT IN (' . implode(', ', $docs) . ')';
 		
 		return $query;
@@ -890,6 +1007,21 @@ class Document_Revisions_Admin {
 		if ( is_numeric( $post->post_content ) && get_post( $post->post_content ) ) 
 			wp_delete_attachment( $post->post_content, false );
 		
+	}
+	
+	/**
+	 * Provides support for edit flow and disables the default workflow state taxonomy
+	 */
+	function edit_flow_admin_support() {
+		
+		if ( !class_exists( 'edit_flow' ) || !apply_filters( 'document_revisions_use_edit_flow', true ) )
+			return false;
+	
+		remove_filter( 'manage_edit-document_columns', array( &$this, 'add_workflow_state_column' ) );
+		remove_action( 'manage_document_posts_custom_column', array( &$this, 'workflow_state_column_cb' ) );
+		remove_action( 'save_post', array( &$this, 'workflow_state_save' ) );
+	 	remove_action( 'admin_head', array( &$this, 'make_private' ) );
+	
 	}
 		 
 }
