@@ -234,7 +234,7 @@ class Document_Revisions_Admin {
 		remove_meta_box( 'tagsdiv-workflow_state', 'document', 'side' );
 		
 		//add our meta boxes
-		add_meta_box( 'revision-summary', __('Revision Summary', 'wp-document-revisions'), array(&$this, 'revision_summary_cb'), 'document', 'high', 'default' );
+		add_meta_box( 'revision-summary', __('Revision Summary', 'wp-document-revisions'), array(&$this, 'revision_summary_cb'), 'document', 'normal', 'default' );
 		add_meta_box( 'document', __('Document', 'wp-document-revisions'), array(&$this, 'document_metabox'), 'document', 'normal', 'high' );
 		
 		if ( $post->post_content != '' )
@@ -942,7 +942,7 @@ class Document_Revisions_Admin {
 		);
 		
 		$suffix = ( WP_DEBUG ) ? '.dev' : '';
-		wp_enqueue_script( 'wp_document_revisions',plugins_url('/wp-document-revisions' . $suffix . '.js', __FILE__), array('jquery') );
+		wp_enqueue_script( 'wp_document_revisions', plugins_url('/js/wp-document-revisions' . $suffix . '.js', dirname( __FILE__ ) ), array('jquery') );
 		wp_localize_script( 'wp_document_revisions', 'wp_document_revisions', $data ); 
 	
 	}
