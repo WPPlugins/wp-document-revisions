@@ -3,7 +3,7 @@
 Plugin Name: WP Document Revisions
 Plugin URI: http://ben.balter.com/2011/08/29/wp-document-revisions-document-management-version-control-wordpress/
 Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow.
-Version: 1.2
+Version: 1.2.1
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL2
@@ -24,6 +24,7 @@ class Document_Revisions {
 
 		//admin
 		add_action( 'auth_redirect', array( &$this, 'admin_init' ) );
+		add_action( 'init', array( &$this, 'i18n' ), 5 );
 		
 		//CPT/CT
 		add_action( 'init', array( &$this, 'register_cpt' ) );
@@ -31,6 +32,7 @@ class Document_Revisions {
 		add_action( 'admin_init', array( &$this, 'initialize_workflow_states' ) );
 		register_activation_hook( __FILE__, array( &$this, 'add_caps' ) );
 		add_filter( 'the_content', array( &$this, 'content_filter' ), 1 );
+		add_action( 'wp_loaded', array( &$this, 'register_term_count_cb' ), 100, 1 );
 
 		//rewrites and permalinks
 		add_filter( 'rewrite_rules_array' , array( &$this, 'revision_rewrite' ) );		
@@ -45,6 +47,8 @@ class Document_Revisions {
 		add_action( 'template_redirect', array( $this, 'revision_feed_auth' ) );
 		add_filter( 'get_sample_permalink_html', array(&$this, 'sample_permalink_html_filter'), 10, 4);
 		add_filter( 'wp_get_attachment_url', array( &$this, 'attachment_url_filter' ), 10, 2 );
+		add_filter( 'document_path', array( &$this, 'wamp_document_path_filter' ), 9, 1 );
+		add_filter( 'redirect_canonical', array( &$this, 'redirect_canonical_filter' ), 10, 2 );
 		
 		//RSS
 		add_filter( 'private_title_format', array( &$this, 'no_title_prepend' ), 20, 1 );
@@ -64,12 +68,20 @@ class Document_Revisions {
 		add_action( 'save_post', array( &$this, 'clear_cache' ), 10, 1 );
 		
 		//edit flow
-		add_action( 'plugins_loaded', array( &$this, 'edit_flow_support' ) );
+		add_action( 'ef_loaded', array( &$this, 'edit_flow_support' ) );
 		
 		//load front-end features (shortcode, widgets, etc.)
 		include( dirname( __FILE__ ) . '/includes/front-end.php' );
 		new Document_Revisions_Front_End( &$this );
-		
+				
+	}
+	
+	/**
+	 * Init i18n files
+	 * Must be done early on init because they need to be in place when register_cpt is called
+	 */
+	function i18n() {
+		load_plugin_textdomain( 'wp-document-revisions', false, plugin_basename( dirname( __FILE__ ) ) . '/languages/' );
 	}
 
 	/**
@@ -88,18 +100,19 @@ class Document_Revisions {
 	function register_cpt(){
 		
 		$labels = array(
-		'name' => _x( 'Documents', 'post type general name', 'wp_document_revisions' ),
-		'singular_name' => _x( 'Document', 'post type singular name', 'wp_document_revisions' ),
-		'add_new' => _x( 'Add Document', 'document', 'wp_document_revisions' ),
-		'add_new_item' => __( 'Add New Document', 'wp_document_revisions' ),
-		'edit_item' => __( 'Edit Document', 'wp_document_revisions' ),
-		'new_item' => __( 'New Document', 'wp_document_revisions' ),
-		'view_item' => __( 'View Document', 'wp_document_revisions' ),
-		'search_items' => __( 'Search Documents', 'wp_document_revisions' ),
-		'not_found' =>__( 'No documents found', 'wp_document_revisions' ),
-		'not_found_in_trash' => __( 'No documents found in Trash', 'wp_document_revisions' ), 
+		'name' => _x( 'Documents', 'post type general name', 'wp-document-revisions' ),
+		'singular_name' => _x( 'Document', 'post type singular name', 'wp-document-revisions' ),
+		'add_new' => _x( 'Add Document', 'document', 'wp-document-revisions' ),
+		'add_new_item' => __( 'Add New Document', 'wp-document-revisions' ),
+		'edit_item' => __( 'Edit Document', 'wp-document-revisions' ),
+		'new_item' => __( 'New Document', 'wp-document-revisions' ),
+		'view_item' => __( 'View Document', 'wp-document-revisions' ),
+		'search_items' => __( 'Search Documents', 'wp-document-revisions' ),
+		'not_found' =>__( 'No documents found', 'wp-document-revisions' ),
+		'not_found_in_trash' => __( 'No documents found in Trash', 'wp-document-revisions' ), 
 		'parent_item_colon' => '',
-		'menu_name' => __( 'Documents', 'wp_document_revisions' ),
+		'menu_name' => __( 'Documents', 'wp-document-revisions' ),
+		'all_items' => __( 'All Documents', 'wp-document-revisions' ),
 		);
 		
 		$args = array(
@@ -132,17 +145,17 @@ class Document_Revisions {
 	function register_ct() {
 	
  		$labels = array(
- 		 'name' => _x( 'Workflow States', 'taxonomy general name', 'wp_document_revisions' ),
- 		 'singular_name' => _x( 'Workflow State', 'taxonomy singular name', 'wp_document_revisions'),
- 		 'search_items' =>__( 'Search Workflow States', 'wp_document_revisions' ),
- 		 'all_items' => __( 'All Workflow States', 'wp_document_revisions' ),
- 		 'parent_item' => __( 'Parent Workflow State', 'wp_document_revisions' ),
- 		 'parent_item_colon' => __( 'Parent Workflow State:', 'wp_document_revisions' ),
- 		 'edit_item' => __( 'Edit Workflow State', 'wp_document_revisions' ), 
- 		 'update_item' => __( 'Update Workflow State', 'wp_document_revisions' ),
- 		 'add_new_item' => __( 'Add New Workflow State', 'wp_document_revisions' ),
- 		 'new_item_name' => __( 'New Workflow State Name', 'wp_document_revisions' ),
- 		 'menu_name' => __( 'Workflow States', 'wp_document_revisions' ),
+ 		 'name' => _x( 'Workflow States', 'taxonomy general name', 'wp-document-revisions' ),
+ 		 'singular_name' => _x( 'Workflow State', 'taxonomy singular name', 'wp-document-revisions'),
+ 		 'search_items' =>__( 'Search Workflow States', 'wp-document-revisions' ),
+ 		 'all_items' => __( 'All Workflow States', 'wp-document-revisions' ),
+ 		 'parent_item' => __( 'Parent Workflow State', 'wp-document-revisions' ),
+ 		 'parent_item_colon' => __( 'Parent Workflow State:', 'wp-document-revisions' ),
+ 		 'edit_item' => __( 'Edit Workflow State', 'wp-document-revisions' ), 
+ 		 'update_item' => __( 'Update Workflow State', 'wp-document-revisions' ),
+ 		 'add_new_item' => __( 'Add New Workflow State', 'wp-document-revisions' ),
+ 		 'new_item_name' => __( 'New Workflow State Name', 'wp-document-revisions' ),
+ 		 'menu_name' => __( 'Workflow States', 'wp-document-revisions' ),
  		); 	
  	
  		register_taxonomy( 'workflow_state', array('document'), apply_filters( 'document_revisions_ct', array(
@@ -150,6 +163,7 @@ class Document_Revisions {
  	 		'labels' => $labels,
  	 		'show_ui' => true,
  	 		'rewrite' => false,
+ 	 		'update_count_callback' => array( &$this, 'term_count_cb' ),
  	 	) ) );
 	
 	}
@@ -167,10 +181,10 @@ class Document_Revisions {
 			return false;
 			
 		$states = array( 	
-					__('In Progress', 'wp_document_revisions') => __('Document is in the process of being written', 'wp_document_revisions'), 
-					__('Initial Draft', 'wp_document_revisions') => __('Document is being edited and refined','wp_document_revisions'), 
-					__('Under Review', 'wp_document_revisions') => __('Document is pending final review', 'wp_document_revisions'), 
-					__('Final', 'wp_document_revisions') => __('Document is in its final form', 'wp_document_revisions'), 
+					__('In Progress', 'wp-document-revisions') => __('Document is in the process of being written', 'wp-document-revisions'), 
+					__('Initial Draft', 'wp-document-revisions') => __('Document is being edited and refined','wp-document-revisions'), 
+					__('Under Review', 'wp-document-revisions') => __('Document is pending final review', 'wp-document-revisions'), 
+					__('Final', 'wp-document-revisions') => __('Document is in its final form', 'wp-document-revisions'), 
 				);
 		
 		$states = apply_filters( 'default_workflow_states', $states );
@@ -291,7 +305,7 @@ class Document_Revisions {
 	
 	/**
 	 * Gets a file extension from a post
-	 * @param object $post post object
+	 * @param object|int $post document or attachment
 	 * @return string the extension to the latest revision
 	 * @since 0.5
 	 */
@@ -299,8 +313,16 @@ class Document_Revisions {
 	 	
 	 	if ( $post == '' )
 	 		global $post;
-
-		return $this->get_extension( $this->get_latest_revision_url( $post->ID ) );
+	 		
+	 	if ( !is_object( $post ) )
+	 		$post = get_post( $post );
+	 		 	
+	 	if ( get_post_type( $post ) == 'attachment' )
+			$file = get_attached_file( $post->ID );
+		else 
+			$file = $this->get_latest_revision_url( $post->ID );
+			 
+		return $this->get_extension( $file );
 			
 	}
 	
@@ -585,8 +607,11 @@ class Document_Revisions {
 
 		$file = get_attached_file( $revision->ID );
 		
+		//flip slashes for WAMP settups to prevent 404ing on the next line
+		$file = apply_filters( 'document_path', $file );
+		
 		//return 404 if the file is a dud or malformed
-		if ( validate_file( $file ) || !is_file( $file ) ) {
+		if ( !is_file( $file ) ) {
 			status_header( 404 );
 			wp_die( __( '404 &#8212; File not found.', 'wp-document-revisions' ) );
 		}
@@ -827,50 +852,33 @@ class Document_Revisions {
 	
 	/**
 	 * Checks if a given post is a document
+	 * note: We can't use the screen API because A) used on front end, and B) admin_init is too early (enqueue scripts)
 	 * @param object|int either a post object or a postID
 	 * @return bool true if document, false if not
 	 * @since 0.5
 	 */
-	function verify_post_type( $post = '' ) {
-	
-		//check for post_type query arg
-		if ( $post == '' && isset( $_GET['post_type'] ) && $_GET['post_type'] == 'document' )
+	function verify_post_type( $post = false ) {
+		
+		//check for post_type query arg (post new)
+		if ( $post == false && isset( $_GET['post_type'] ) && $_GET['post_type'] == 'document' )
 			return true;
-			
-		//allow the argument to be called without arguments if post is a global
-		if ( $post == '') 
-			global $post;
-		
-		//check for cache
-		if ( is_object( $post ) && $cache = wp_cache_get( $post->ID, 'document_post_type' ) )
-			return $cache;
-		
-		//if post isn't set, try get vars
-		if ( !$post ) 
-			$post = ( isset( $_GET['post'] ) ) ? $_GET['post'] : null;
+				
+		//if post isn't set, try get vars (edit post)
+		if ( $post == false ) 
+			$post = ( isset( $_GET['post'] ) ) ? $_GET['post'] : false;
 		
 		//look for post_id via post or get (media upload)
-		if ( !$post ) 
-			$post = ( isset( $_REQUEST['post_id'] ) ) ? $_REQUEST['post_id'] : null;
-			
-		//if post is the postID, grab the object
-		if ( !is_object( $post ) )
-			$post = get_post ( $post );
-						
-		//support for revissions amd attachments 
-		//must be done separately so as not to override global post with post parent and cause all sorts of headaches elsewhere
-		if ( isset( $post->post_type ) && ( $post->post_type == 'revision' || $post->post_type == 'attachment' ) ) {
-			$parent = get_post( $post->post_parent );
-			$return = ( isset( $parent->post_type ) && $parent->post_type == 'document' );
-		} else {
-			$return = ( isset( $post->post_type ) && $post->post_type == 'document' );
-		}	
+		if ( $post == false ) 
+			$post = ( isset( $_REQUEST['post_id'] ) ) ? $_REQUEST['post_id'] : false;
 		
-		//it's possible that we still don't know the post at this point, if so don't cache
-		if ( is_object( $post ) )
-			wp_cache_set( $post->ID, $return, 'document_post_type' );
-		
-		return $return;
+				
+		$post_type = get_post_type( $post );
+	
+		//if post is really an attachment or revision, look to the post's parent
+		if ( $post_type == 'attachment' || $post_type == 'revision' )
+			$post_type = get_post_type( get_post( $post )->post_parent );
+					
+		return ( $post_type == 'document' );
 		
 	}
 	
@@ -974,7 +982,7 @@ class Document_Revisions {
 		//verify current user can edit
 		//consider a specific permission check here
 		if ( !$_POST['post_id'] || !current_user_can( 'edit_post' , $_POST['post_id'] ) || !current_user_can( 'override_document_lock' ) )
-			wp_die( __( 'Not authorized', 'wp_document_revisions') );
+			wp_die( __( 'Not authorized', 'wp-document-revisions') );
 			
 		//verify that there is a lock
 		if ( !( $current_owner = wp_check_post_lock($_POST['post_id'] ) ) ) 
@@ -1016,14 +1024,14 @@ class Document_Revisions {
 		$post = get_post( $post_id );
 
 		//build the subject
-		$subject = sprintf( __( '%1$s: %2$s has overridden your lock on %3$s', 'wp_document_revisions' ), get_bloginfo( 'name' ), $current_user->display_name, $post->post_title );
+		$subject = sprintf( __( '%1$s: %2$s has overridden your lock on %3$s', 'wp-document-revisions' ), get_bloginfo( 'name' ), $current_user->display_name, $post->post_title );
 		$subject = apply_filters( 'lock_override_notice_subject', $subject );
 		
 		//build the message
-		$message = sprintf( __('Dear %s:', 'wp_document_revisions' ), $lock_owner->display_name) . "\n\n";
-		$message .= sprintf( __('%1$s (%2$s), has overridden your lock on the document %3$s (%4$s).', 'wp_document_revisions' ), $current_user->display_name,  $current_user->user_email, $post->post_title,get_permalink( $post->ID ) ) . "\n\n";
-		$message .= __('Any changes you have made will be lost.', 'wp_document_revisions' ) . "\n\n";
-		$message .= sprintf( __('- The %s Team', 'wp_document_revisions' ), get_bloginfo( 'name' ) );
+		$message = sprintf( __('Dear %s:', 'wp-document-revisions' ), $lock_owner->display_name) . "\n\n";
+		$message .= sprintf( __('%1$s (%2$s), has overridden your lock on the document %3$s (%4$s).', 'wp-document-revisions' ), $current_user->display_name,  $current_user->user_email, $post->post_title,get_permalink( $post->ID ) ) . "\n\n";
+		$message .= __('Any changes you have made will be lost.', 'wp-document-revisions' ) . "\n\n";
+		$message .= sprintf( __('- The %s Team', 'wp-document-revisions' ), get_bloginfo( 'name' ) );
 		$message = apply_filters( 'lock_override_notice_message', $message );
 		
 		apply_filters( 'document_lock_override_email', $message, $post_id, $current_user_id, $lock_owner );
@@ -1304,7 +1312,7 @@ class Document_Revisions {
 			
 		//we know there's a revision out there that has the document as its parent and the attachment ID as its body, find it
 		global $wpdb;
-		$revisionID = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_parent = %n AND post_content = %n LIMIT 1", $post->post_parent, $postID ) );
+		$revisionID = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_parent = %d AND post_content = %d LIMIT 1", $post->post_parent, $postID ) );
 		
 		//couldn't find it, just return the true URL
 		if ( !$revisionID )
@@ -1316,24 +1324,65 @@ class Document_Revisions {
 	}
 
 	/**
-	 * Used internally for debugging
-	 * Only visible to admins if WP_DEBUG is on
-	 * @param mixed $var the var to debug
-	 * @param bool $die whether to die after outputting
-	 * @since 0.5
+	 * Prevents internal calls to files from breaking when apache is running on windows systems (Xampp, etc.)
+	 * Code inspired by includes/class.wp.filesystem.php
+	 * See generally http://wordpress.org/support/topic/plugin-wp-document-revisions-404-error-and-permalinks-are-set-correctly
+	 * @since 1.2.1
+	 * @param string $url the permalink
+	 * @return string the modified permalink
 	 */
-	function debug( $var, $die = true ) {
+	function wamp_document_path_filter( $url ) {
+		$url = preg_replace('|^([a-z]{1}):|i', '', $url); //Strip out windows drive letter if it's there.
+		return str_replace('\\', '/', $url); //Windows path sanitization
+	}
 	
-		if ( !current_user_can( 'manage_options' ) || !WP_DEBUG )
-			return;
-			
-		echo "<PRE>\n";
-		print_r( $var );
-		echo "\n</PRE>\n";
+	/**
+	 * Term Count Callback that applies custom filter
+	 * Allows Workflow State counts to include non-published posts
+	 * @since 1.2.1
+	 */
+	function term_count_cb( $terms, $taxonomy ) {
+		add_filter( 'query', array( &$this, 'term_count_query_filter' ) );
+		_update_post_term_count( $terms, $taxonomy );
+		remove_filter( 'query', array( &$this, 'term_count_query_filter' ) );
+	}
+	
+	/**
+	 * Alters term count query to include all non-trashed posts.
+	 * See generally, #17548
+	 * @since 1.2.1
+	 */
+	function term_count_query_filter( $query ) {
+		return str_replace( "post_status = 'publish'", "post_status != 'trash'", $query );
+	}
+	
+	/**
+	 * Extends the modified term_count_cb to all custom taxonomies associated with documents
+	 * Unless taxonomy already has a custom callback
+	 * @since 1.2.1
+	 */
+	function register_term_count_cb() {
+	
+		$taxs = get_taxonomies( array( 'object_type' => 'document', 'update_count_callback' => '' ), 'objects' );
 		
-		if ( $die )
-			die();
+		foreach ( $taxs as $tax )
+			$tax->update_count_callback = array( &$this, 'term_count_cb' );		
+		
+	}
 	
+	/**
+	 * Removes auto-appended trailing slash from document requests prior to serving
+	 * WordPress SEO rules properly dictate that all post requests should be 301 redirected with a trailing slash
+	 * Because documents end with a phaux file extension, we don't want that
+	 * Removes trailing slash from documents, while allowing all other SEO goodies to continue working
+	 */
+	function redirect_canonical_filter( $redirect, $request ) {
+	
+		if ( !$this->verify_post_type() )
+			return $redirect;
+			
+		return untrailingslashit( $redirect );
+		
 	}
 	
 }

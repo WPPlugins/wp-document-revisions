@@ -252,3 +252,22 @@ function postDocumentUpload( file, attachmentID ) {
     }
     
 }
+
+//registers our callback with plupload on media-upload.php
+function bindPostDocumentUploadCB() {
+	
+	//prevent errors pre-3.3
+	if ( typeof uploader == 'undefined' )
+		return;
+	
+	uploader.bind( 'FileUploaded', function( up, file, response ) {
+					
+		//if error, kick
+		if ( response.response.match('media-upload-error') )
+			return;
+					
+		postDocumentUpload( file.name, response.response );
+					
+	});
+
+}

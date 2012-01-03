@@ -33,7 +33,7 @@ class Document_Revisions_Admin {
 		add_action( 'admin_init', array( &$this, 'enqueue_edit_scripts' ) );
 		add_action( '_wp_put_post_revision', array( &$this, 'revision_filter'), 10, 1 );
 		add_filter( 'default_hidden_meta_boxes', array( &$this, 'hide_postcustom_metabox'), 10, 2 );
-		add_filter( 'plupload_success_handler', array(&$this, 'post_upload_cb_filter' ) );
+		add_action( 'admin_footer', array( &$this, 'bind_upload_cb' ) );
 
 		//document list
 		add_filter( 'manage_edit-document_columns', array( &$this, 'rename_author_column' ) );
@@ -53,10 +53,7 @@ class Document_Revisions_Admin {
 		add_action( 'show_user_profile', array( $this, 'rss_key_display' ) );
 		add_action( 'personal_options_update', array( &$this, 'profile_update_cb' ) );
 		add_action( 'edit_user_profile_update', array( &$this, 'profile_update_cb' ) );
-				
-		//translation
-		load_plugin_textdomain( 'wp-document-revisions', false, dirname( plugin_basename( __FILE__ ) ) . '/languages/' );
-		
+
 		//Queue up JS
 		add_action( 'admin_init', array( &$this, 'enqueue_js' ) );
 		
@@ -67,7 +64,7 @@ class Document_Revisions_Admin {
 		add_action( 'delete_post', array( &$this, 'delete_attachments_with_document'), 10, 1 );
 		
 		//edit flow support
-		add_action( 'admin_init', array( &$this, 'edit_flow_admin_support' ) );
+		add_action( 'ef_loaded', array( &$this, 'edit_flow_admin_support' ) );
 			
 	}
 	
@@ -111,16 +108,16 @@ class Document_Revisions_Admin {
 	 	global $post, $post_ID;
 	
 		$messages['document'] = array(
-			1 => sprintf( __( 'Document updated. <a href="%s">Download document</a>' ), esc_url( get_permalink($post_ID) ) ),
-			2 => __( 'Custom field updated.' ),
-			3 => __( 'Custom field deleted.' ),
-			4 => __( 'Document updated.' ),
-			5 => isset($_GET['revision']) ? sprintf( __( 'Document restored to revision from %s' ), wp_post_revision_title( (int) $_GET['revision'], false ) ) : false,
-			6 => sprintf( __( 'Document published. <a href="%s">Download document</a>' ), esc_url( get_permalink($post_ID) ) ),
-			7 => __( 'Document saved.' ),
-			8 => sprintf( __( 'Document submitted. <a target="_blank" href="%s">Download document</a>' ), esc_url( add_query_arg( 'preview', 'true', get_permalink( $post_ID ) ) ) ),
-			9 => sprintf( __( 'Document scheduled for: <strong>%1$s</strong>. <a target="_blank" href="%2$s">Preview document</a>'), date_i18n( __( 'M j, Y @ G:i' ), strtotime( $post->post_date ) ), esc_url( get_permalink( $post_ID ) ) ),
-			10 => sprintf( __( 'Document draft updated. <a target="_blank" href="%s">Download document</a>'), esc_url( add_query_arg( 'preview', 'true', get_permalink( $post_ID ) ) ) ),
+			1 => sprintf( __( 'Document updated. <a href="%s">Download document</a>', 'wp-document-revisions' ), esc_url( get_permalink($post_ID) ) ),
+			2 => __( 'Custom field updated.', 'wp-document-revisions' ),
+			3 => __( 'Custom field deleted.', 'wp-document-revisions' ),
+			4 => __( 'Document updated.', 'wp-document-revisions' ),
+			5 => isset($_GET['revision']) ? sprintf( __( 'Document restored to revision from %s', 'wp-document-revisions' ), wp_post_revision_title( (int) $_GET['revision'], false ) ) : false,
+			6 => sprintf( __( 'Document published. <a href="%s">Download document</a>', 'wp-document-revisions' ), esc_url( get_permalink($post_ID) ) ),
+			7 => __( 'Document saved.', 'wp-document-revisions' ),
+			8 => sprintf( __( 'Document submitted. <a target="_blank" href="%s">Download document</a>', 'wp-document-revisions' ), esc_url( add_query_arg( 'preview', 'true', get_permalink( $post_ID ) ) ) ),
+			9 => sprintf( __( 'Document scheduled for: <strong>%1$s</strong>. <a target="_blank" href="%2$s">Preview document</a>', 'wp-document-revisions' ), date_i18n( __( 'M j, Y @ G:i' ), strtotime( $post->post_date ) ), esc_url( get_permalink( $post_ID ) ) ),
+			10 => sprintf( __( 'Document draft updated. <a target="_blank" href="%s">Download document</a>', 'wp-document-revisions' ), esc_url( add_query_arg( 'preview', 'true', get_permalink( $post_ID ) ) ) ),
 			);
 	
 		return $messages;
@@ -191,7 +188,7 @@ class Document_Revisions_Admin {
 		
 		//if we don't have any help text for this screen, just kick		
 		if ( !isset( $help[ $screen->id] ) )
-			return false;
+			return ( $return_array ) ? array() : '';
 		
 		if ( $return_array )
 			return apply_filters( 'document_help_array', $help[ $screen->id], $screen );
@@ -304,13 +301,13 @@ class Document_Revisions_Admin {
 		<input type="hidden" id="content" name="content" value="<?php echo esc_attr( $post->post_content) ; ?>" />
 		<?php
 		if ( $lock_holder = $this->get_document_lock( $post ) ) { ?>
-			<div id="lock_override"> <?php printf( __('%s has prevented other users from making changes.', 'wp-document-revisions'), $lock_holder ); ?>
+			<div id="lock_override" class="hide-if-no-js"><?php printf( __('%s has prevented other users from making changes.', 'wp-document-revisions'), $lock_holder ); ?>
 			<?php if ( current_user_can( 'override_document_lock' ) ) { ?>
 				<?php _e('<br />If you believe this is in error you can <a href="#" id="override_link">override the lock</a>, but their changes will be lost.', 'wp-document-revisions'); ?>
 			<?php } ?>
 			</div>
 		<?php } ?>
-		<div id="lock_override"><a href='media-upload.php?post_id=<?php echo $post->ID; ?>&TB_iframe=1&document=1' id='add_media' class='thickbox button' title='Upload Document' onclick='return false;' >Upload New Version</a></div>
+		<div id="lock_override"><a href='media-upload.php?post_id=<?php echo $post->ID; ?>&TB_iframe=1' id='content-add_media' class='thickbox add_media button' title='Upload Document' onclick='return false;' ><?php _e( 'Upload New Version', 'wp-document-revisions' ); ?></a></div>
 		<?php
 			$latest_version = $this->get_latest_revision( $post->ID ); 
 			if ( $latest_version ) {			
@@ -346,10 +343,10 @@ class Document_Revisions_Admin {
 		?>			
 		<table id="document-revisions">
 			<tr class="header">
-				<th><?php _e( 'Modified', 'wp_document_revisions'); ?></th>
-				<th><?php _e( 'User', 'wp_document_revisions' ); ?></th>
-				<th style="width:50%"><?php _e( 'Summary', 'wp_document_revisions' ); ?></th>
-				<?php if ( $can_edit_post ) { ?><th><?php _e( 'Actions', 'wp_document_revisions' ); ?></th><?php } ?>
+				<th><?php _e( 'Modified', 'wp-document-revisions'); ?></th>
+				<th><?php _e( 'User', 'wp-document-revisions' ); ?></th>
+				<th style="width:50%"><?php _e( 'Summary', 'wp-document-revisions' ); ?></th>
+				<?php if ( $can_edit_post ) { ?><th><?php _e( 'Actions', 'wp-document-revisions' ); ?></th><?php } ?>
 			</tr>
 		<?php
 		
@@ -547,7 +544,7 @@ class Document_Revisions_Admin {
 		ob_start();
 		
 		?><script>
-		var attachmentID = <?php echo $id; ?>;
+		var attachmentID = <?php echo (int) $id; ?>;
 		var extension = '<?php echo $extension; ?>';
 		jQuery(document).ready(function($) { postDocumentUpload( extension, attachmentID ) });
 		</script><?php 
@@ -563,6 +560,19 @@ class Document_Revisions_Admin {
 	}
 	
 	/**
+	 * Binds our post-upload javascript callback to the plupload event
+	 * Note: in footer because it has to be called after handler.js is loaded and initialized
+	 * @since 1.2.1
+	 */
+	function bind_upload_cb() { 
+		global $pagenow;
+		if ( $pagenow != 'media-upload.php' )
+			return;
+		?>
+		<script>jQuery(document).ready(function(){bindPostDocumentUploadCB()});</script>
+	<?php }
+	
+	/**
 	 * Ugly, Ugly hack to sneak post-upload JS into the iframe *pre 3.3*
 	 * If there was a hook there, I wouldn't have to do this
 	 * @param string $meta dimensions / post meta
@@ -570,32 +580,19 @@ class Document_Revisions_Admin {
 	 * @since 0.5
 	 */
 	function media_meta_hack( $meta ) {
-		 
+			
 		if ( !$this->verify_post_type( ) )
 			return $meta;
 
 		global $post;
 		$latest = $this->get_latest_attachment( $post->ID );
+		
+		do_action('document_upload', $latest, $post->ID );
 
 		$meta .= $this->post_upload_js( $latest->ID );
 		
 		return $meta;
 	
-	}
-	
-	/**
-	 * Post Upload Handle Callback filter for 3.3+ Plupload system
-	 * @param string $cb the original callback
-	 * @returns string the modified callback, default for all but document
-	 * @since 1.1
-	 */
-	function post_upload_cb_filter( $cb ) {
-		
-		if ( !$this->verify_post_type() )
-			return $cb;
-			
-		return 'postDocumentUpload';
-		
 	}
 	
 	/**
@@ -615,10 +612,13 @@ class Document_Revisions_Admin {
 			
 		//get the object that is our new attachment
 		$latest = $this->get_latest_attachment( $_POST['post_id'] );
-		
+
 		do_action('document_upload', $latest, $_POST['post_id'] );
 		
 		echo $this->post_upload_js( $latest->ID );
+		
+		//prevent hook from fireing a 2nd time
+	 	remove_filter( 'media_meta', array( &$this, 'media_meta_hack'), 10, 1);
 		
 		//should probably give this back...
 		return $filter; 
@@ -633,6 +633,7 @@ class Document_Revisions_Admin {
 	*/
 	 function get_latest_attachment( $post_id ) {
 	 	$attachments = $this->get_attachments( $post_id );
+		
 		return reset( $attachments );
 	 }
 
@@ -843,7 +844,7 @@ class Document_Revisions_Admin {
 		$current_state = wp_get_post_terms( $post->ID, 'workflow_state' );
 		$states = get_terms( 'workflow_state', array( 'hide_empty'=> false ) );
 		?>
-		<label for="workflow_state"><?php _e( 'Current State', 'wp_document_revisions' ); ?>:</label>
+		<label for="workflow_state"><?php _e( 'Current State', 'wp-document-revisions' ); ?>:</label>
 		<select name="workflow_state" id="workflow_state">
 			<option></option>
 			<?php foreach ( $states as $state ) { ?>
@@ -906,8 +907,8 @@ class Document_Revisions_Admin {
  	function post_author_meta_box( $post ) {
 		global $user_ID;
 		?>
-		<label class="screen-reader-text" for="post_author_override"><?php _e( 'Owner', 'wp_document_revisions' ); ?></label>
-		<?php _e( 'Document Owner', 'wp_document_revisions' ); ?>: 
+		<label class="screen-reader-text" for="post_author_override"><?php _e( 'Owner', 'wp-document-revisions' ); ?></label>
+		<?php _e( 'Document Owner', 'wp-document-revisions' ); ?>: 
 		<?php
 		wp_dropdown_users( array(
 			'who' => apply_filters( 'document_revisions_owners', '' ),
@@ -925,11 +926,11 @@ class Document_Revisions_Admin {
 	
 		//translation strings
 		$data = array(
-			'restoreConfirmation' => __( "Are you sure you want to restore this revision?\n\nIf you do, no history will be lost. This revision will be copied and become the most recent revision.", 'wp_document_revisions'),
+			'restoreConfirmation' => __( "Are you sure you want to restore this revision?\n\nIf you do, no history will be lost. This revision will be copied and become the most recent revision.", 'wp-document-revisions'),
 			'lockNeedle' => __( 'is currently editing this'), //purposely left out text domain
 			'postUploadNotice' => __( '<div id="message" class="updated" style="display:none"><p>File uploaded successfully. Add a revision summary below (optional) or press <em>Update</em> to save your changes.</p></div>'),
-			'lostLockNotice' => __('Your lock on the document %s has been overridden. Any changes will be lost.', 'wp_document_revisions' ),
-			'lockError' => __( 'An error has occurred, please try reloading the page.', 'wp_document_revisions' ),
+			'lostLockNotice' => __('Your lock on the document %s has been overridden. Any changes will be lost.', 'wp-document-revisions' ),
+			'lockError' => __( 'An error has occurred, please try reloading the page.', 'wp-document-revisions' ),
 			'lostLockNoticeTitle' => __( 'Lost Document Lock', 'wp-document-revisions' ),
 			'lostLockNoticeLogo' => admin_url('images/logo.gif'),
 			'minute' => __('%d mins', 'wp-document-revisions'),

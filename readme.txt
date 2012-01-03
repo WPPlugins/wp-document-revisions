@@ -4,7 +4,7 @@ Donate link: http://ben.balter.com/donate/
 Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet
 Requires at least: 3.2
 Tested up to: 3.4
-Stable tag: 1.2
+Stable tag: 1.2.1
 
 A document management and version control plugin that allows teams of any size to collaboratively edit files and manage their workflow.
 
@@ -47,6 +47,7 @@ A document management and version control plugin that allows teams of any size t
 * Runs in-house or in the cloud
 * Secure: filenames are hashed on upload and files are only accessible through WordPress's proven authentication system
 * Can move document upload folder to location outside of web root to further ensure government- and enterprise-grade security
+* French language supportt
 * Easily translated to your local language
 
 **Features Available via the [Code Cookbook](https://github.com/benbalter/WP-Document-Revisions-Code-Cookbook):**
@@ -179,11 +180,24 @@ Simply call `get_document_revisions( 100 )` where 100 represents the ID of the d
 
 == Changelog ==
 
+= 1.2.1 =
+* French translation (Special thanks to [Hubert CAMPAN](http://omnimaki.com/))
+* Enhanced support for running on WAMP systems (XAMPP, etc.)
+* Improved integration with WordPress 3.3's new upload handler
+* Significant performance improvements to `verify_post_type()` method
+* Document requests no longer canonically 301 redirect with a trailing slash
+* Fix for wp_get_attachment_url returning the attachment URL, rather than the document permalink when called directly
+* Menu item now reads "All Documents" (rather than simply "Documents") for clarity
+* Fix for E_WARNING level error on edit-tags.php with custom taxonomies
+* Taxonomy counts (e.g., workflow states) now reflects non-published documents
+* Better translation support (see the [FAQ](http://wordpress.org/extend/plugins/wp-document-revisions/faq/) if you are interested in translating the plugin into your language)
+* Compatibility fix for WordPress SEO's "Clean Permalinks" mode
+
 = 1.2 =
 * Added shortcode to display list of documents meeting specified criteria
 * Added shortcode to display a document's revisions (formerly in code cookbook)
 * Addded widget to display recently revised documents (formerly in code cookbook)
-* Created new global `get_documents()` and `get_document_revisions() functions to help build and customize themes and plugins
+* Created new global `get_documents()` and `get_document_revisions()` functions to help build and customize themes and plugins
 * Added filter to `wp_get_attachment_url` to force document/revision urls when attachments are queried directly
 * Better organization of plugin files within plugin folder
 * Fixed bug where revision summary would not display under certain circumstances 
