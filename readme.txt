@@ -1,10 +1,10 @@
-=== Plugin Name ===
+=== WP Document Revisions ===
 Contributors: benbalter
 Donate link: http://ben.balter.com/donate/
-Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet
+Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet, digital asset management, dam
 Requires at least: 3.2
 Tested up to: 3.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 
 A document management and version control plugin that allows teams of any size to collaboratively edit files and manage their workflow.
 
@@ -143,7 +143,7 @@ In short, "no", because each site's use would be radically different. Although, 
 A chronological list of all documents a user has access to can be seen at yourdomain.com/documents/. Moreover, because documents are really posts, many built in WordPress features should work and public documents should act similar to posts on the front end (searching, archives, etc.). The plugin comes with a customizable recently revised documents widget, as well as two shortcodes to display documents and document revisions (details below).
 
 = Can WP Document Revisions work in my language? = 
-Yes! WP Document Revisions has not been translated *yet*, but is designed to by fully internationalized.  If you enjoy the plugin and are interested in contributing a translation (it's super easy), please take a look at the [Translating WordPress](http://codex.wordpress.org/Translating_WordPress) page. If you do translate the plugin, please be sure to [contact the plugin author](http://ben.balter.com/contact/) so that it can be included in future releases for other to use.
+Yes! So far WP Document Revisions has been translated to frencn, and is designed to by fully internationalized.  If you enjoy the plugin and are interested in contributing a translation (it's super easy), please take a look at the [Translating WordPress](http://codex.wordpress.org/Translating_WordPress) page. If you do translate the plugin, please be sure to [contact the plugin author](http://ben.balter.com/contact/) so that it can be included in future releases for other to use.
 
 = Will in work with WordPress MultiSite = 
 Yes! Each site can have its own document repository (with the ability to give users different permissions on each repository), or you can create one shared document repository across all sites.
@@ -164,7 +164,7 @@ Take a look at the [Edit Flow Plugin](http://wordpress.org/extend/plugins/edit-f
 Yes. Each document has an "owner" which can be changed from a dialog on the edit-document screen at the time you create it, or later in the process (by default, the document owner is the person that creates it). If the document is marked as private, only users with the read_private_documents capability can access it. Out of the box, this is set to Authors and below, but you can customize things via the  [Members plugin](http://wordpress.org/extend/plugins/members/) (head over to roles after installing).
 
 = How do I use the documents shortcode? =
-In a post or page, simply type `[documents]` to display a list of documents. The shortcode accepts [Standard WP_Query parameters](http://codex.wordpress.org/Class_Reference/WP_Query#Parameters) which should allow you to fine tune the output. Parameters are passed in the form of, for example, `[documents numposts="5"]`.
+In a post or page, simply type `[documents]` to display a list of documents. The shortcode accepts *most* [Standard WP_Query parameters](http://codex.wordpress.org/Class_Reference/WP_Query#Parameters) which should allow you to fine tune the output. Parameters are passed in the form of, for example, `[documents numposts="5"]`. Specifically, the shortcode accepts: `author`, `author_name`, `cat`, `category__and`, `category_name`, `day`, `hour`, `meta_compare`, `meta_key`, `meta_value`, `meta_value_num`, `minute`, `monthnum`, `name`, `numberposts`, `order`, `orderby`, `p`, `post_parent`, `post_status`, `second`, `tag`, `tag_id`, `{tax}`, `w`, and `year`.
 
 = How do I use the document revisions shortcode? =
 In a post or page, simply type `[document_revisions id="100"]` where ID is the ID of the document for which you would like to list revisions. You can find the ID in the URL of the edit document page. To limit the number of revisions displayed, passed the "number" argument, e.g., to display the 5 most recent revisions `[document_revisions id="100" number="5"]`.
@@ -178,7 +178,24 @@ Simply call `get_documents()`. Get documents accepts an array of [Standard WP_Qu
 = How do I use the `get_document_revisions` function in my theme or plugin? =
 Simply call `get_document_revisions( 100 )` where 100 represents the ID of the document you'd like to query. The function returns an array of revisions objects. Each revisions's `post_content` represents the ID of that revisions attachment object. `get_permalink()` should work with that revision's ID to get the revision permalink (e.g., to link to the revision directly).
 
+= I'm a developer, can I contribue? =
+Of course. Feel free to [fork the project on GitHub](https://github.com/benbalter/WP-Document-Revisions) and submit your contributions via pull request.
+
 == Changelog ==
+
+= 1.2.2 =
+* Plugin [posted to Github](https://github.com/benbalter/WP-Document-Revisions) if developers would like to fork and contribute 
+* Documents shortcode now accepts additional parameters. See the FAQ for a full list.
+* Performance and scalability improvements to backend; files attached to documents are now excluded from media lists by join statements rather than subqueries
+* If plugin is unable to locate requested file on server, standard theme's 404 template is served (rather than serving "404 -- file not found" via `wp_die()` previously) and E_USER_NOTICE level error is thrown. Diagnostic information will be available via debug bar (if WP_DEBUG is enabled) or in the standard PHP error log
+* `/documents/` now supports pagination
+* Support for linking to revisions with ugly permalinks
+* Custom post type's `has_archive` property changed to `true` to help with theme compatibility
+* Fix for fatal error when user without `read_document_revisions` capability called `wp_get_attachment_url()` on file attached to a revision
+* Fix for broken permalink returned when get_permalink is called multiple times on the same document revision
+* Fix for wp_get_attachment_image_src returning broken URLs or the direct path to the document
+* Fix for "`Call-time pass-by-reference has been deprecated`" error when running certain versions of PHP
+* General code cleanup
 
 = 1.2.1 =
 * French translation (Special thanks to [Hubert CAMPAN](http://omnimaki.com/))
@@ -275,4 +292,4 @@ Simply call `get_document_revisions( 100 )` where 100 represents the ID of the d
 * Fix for authentication of RSS feeds in multisite installs
 
 = 1.0.1 =
-Minor fixes and improvements
+* Minor fixes and improvements
