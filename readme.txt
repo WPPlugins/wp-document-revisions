@@ -1,10 +1,10 @@
 === WP Document Revisions ===
 Contributors: benbalter
-Donate link: http://ben.balter.com/donate/
+Donate link: http://ben.balter.com/donate/?utm_source=wp&utm_medium=org_plugin_page&utm_campaign=document_revisions
 Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet, digital asset management, dam
 Requires at least: 3.2
 Tested up to: 3.4
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 
 A document management and version control plugin that allows teams of any size to collaboratively edit files and manage their workflow.
 
@@ -178,10 +178,16 @@ Simply call `get_documents()`. Get documents accepts an array of [Standard WP_Qu
 = How do I use the `get_document_revisions` function in my theme or plugin? =
 Simply call `get_document_revisions( 100 )` where 100 represents the ID of the document you'd like to query. The function returns an array of revisions objects. Each revisions's `post_content` represents the ID of that revisions attachment object. `get_permalink()` should work with that revision's ID to get the revision permalink (e.g., to link to the revision directly).
 
-= I'm a developer, can I contribue? =
+= I'm a developer, can I contribute? =
 Of course. Feel free to [fork the project on GitHub](https://github.com/benbalter/WP-Document-Revisions) and submit your contributions via pull request.
 
 == Changelog ==
+
+= 1.2.3 =
+* Owner metabox no longer displays if user does not have the ability to `edit_others_documents`
+* Fix for serving documents via SSL to Internet Explorer version 8 and earlier
+* GPL License now distributed with plugin
+* Code cleanup, minor bug fixes, and additional inline documentation
 
 = 1.2.2 =
 * Plugin [posted to Github](https://github.com/benbalter/WP-Document-Revisions) if developers would like to fork and contribute 

@@ -147,8 +147,8 @@ class Document_Revisions_Admin {
 		//loop through each tab in the help array and add
 		foreach ( $help as $title => $content ) {
 			$screen->add_help_tab( array(
-					'title' => $title,
-					'id' => str_replace( ' ', '_', $title ),
+					'title'   => $title,
+					'id'      => str_replace( ' ', '_', $title ),
 					'content' => $content,
 				) );
 		}
@@ -253,7 +253,10 @@ class Document_Revisions_Admin {
 
 		//move author div to make room for ours
 		remove_meta_box( 'authordiv', 'document', 'normal' );
-		add_meta_box( 'authordiv', __('Owner', 'wp-document-revisions'), array( &$this, 'post_author_meta_box' ), 'document', 'side', 'low' );
+	
+		//only add author div if user can give someone else ownership
+		if ( current_user_can( 'edit_others_documents' ) )
+			add_meta_box( 'authordiv', __('Owner', 'wp-document-revisions'), array( &$this, 'post_author_meta_box' ), 'document', 'side', 'low' );
 
 		//lock notice
 		add_action( 'admin_notices', array( &$this, 'lock_notice' ) );
@@ -326,7 +329,7 @@ class Document_Revisions_Admin {
 ?>
 		<p><strong><?php _e( 'Latest Version of the Document', 'wp-document-revisions' ); ?>:</strong>
 		<strong><a href="<?php echo get_permalink( $post->ID ); ?>" target="_BLANK"><?php _e( 'Download', 'wp-document-revisions' ); ?></a></strong><br />
-			<em><?php printf( __( 'Checked in <abbr class="timestamp" title="%1$s" id="%2$s">%3$s</abbr> ago by %4$s', 'wp-document-revisions' ), $latest_version->post_date, strtotime( $latest_version->post_date ), human_time_diff( get_post_modified_time( 'U', null, $post->ID ), current_time( 'timestamp' ) ), get_the_author_meta( 'display_name', $latest_version->post_author ) ) ?></a></em>
+			<em><?php printf( __( 'Checked in <abbr class="timestamp" title="%1$s" id="%2$s">%3$s</abbr> ago by %4$s', 'wp-document-revisions' ), $latest_version->post_date, strtotime( $latest_version->post_date ), human_time_diff( (int) get_post_modified_time( 'U', null, $post->ID ), current_time( 'timestamp' ) ), get_the_author_meta( 'display_name', $latest_version->post_author ) ) ?></a></em>
 		</p>
 		<?php } //end if latest version ?>
 		<div class="clear"></div>
@@ -950,9 +953,9 @@ class Document_Revisions_Admin {
 		<?php _e( 'Document Owner', 'wp-document-revisions' ); ?>:
 		<?php
 		wp_dropdown_users( array(
-				'who' => apply_filters( 'document_revisions_owners', '' ),
-				'name' => 'post_author_override',
-				'selected' => empty($post->ID) ? $user_ID : $post->post_author,
+				'who'              => apply_filters( 'document_revisions_owners', '' ),
+				'name'             => 'post_author_override',
+				'selected'         => empty($post->ID) ? $user_ID : $post->post_author,
 				'include_selected' => true
 			) );
 	}
