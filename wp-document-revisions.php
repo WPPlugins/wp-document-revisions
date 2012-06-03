@@ -3,7 +3,7 @@
 Plugin Name: WP Document Revisions
 Plugin URI: http://ben.balter.com/2011/08/29/wp-document-revisions-document-management-version-control-wordpress/
 Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow. 
-Version: 1.3
+Version: 1.3.1
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL3
@@ -31,7 +31,7 @@ License: GPL3
  *
  *  @copyright 2011-2012
  *  @license GPL v3
- *  @version 1.3
+ *  @version 1.3.1
  *  @package WP_Document_Revisions
  *  @author Benjamin J. Balter <ben@balter.com>
  */
@@ -356,13 +356,20 @@ class Document_Revisions {
 		if ( !is_object( $post ) )
 			$post = get_post( $post );
 
-		if ( get_post_type( $post ) == 'document' )
-			$post = get_post( $this->get_latest_revision( $post->ID )->post_content );
-
-		if ( get_post_type( $post ) != 'attachment' )
+		//note, changing $post here would break $post in the global scope
+		// rename $post to attachment, or grab the attachment from $post
+		// either way, $attachment is now the object we're looking to query
+		if ( get_post_type( $post ) == 'attachment' ) 
+			$attachment = $post;
+		else if ( get_post_type( $post ) == 'document' )
+			$attachment = get_post( $this->get_latest_revision( $post->ID )->post_content );
+		
+		//sanity check in case post_content somehow doesn't represent an attachment,
+		// or in case some sort of non-document, non-attachment object/ID was passed
+		if ( get_post_type( $attachment ) != 'attachment' )
 			return '';
 
-		return $this->get_extension( get_attached_file( $post->ID ) );
+		return $this->get_extension( get_attached_file( $attachment->ID ) );
 
 	}
 
@@ -450,7 +457,7 @@ class Document_Revisions {
 		}
 
 		//if no permastruct
-		if ( $wp_rewrite->permalink_structure == '' ) {
+		if ( $wp_rewrite->permalink_structure == '' || in_array( $post->post_status, array( 'pending', 'draft' ) ) ) {
 			$link = site_url( '?post_type=document&p=' . $post->ID );
 			if ( $revision_num ) $link = add_query_arg( 'revision', $revision_num, $link );
 			return apply_filters( 'document_permalink', $link, $post );
@@ -722,7 +729,11 @@ class Document_Revisions {
 		$filename .= $this->get_extension( wp_get_attachment_url( $revision->ID ) );
 		add_filter( 'wp_get_attachment_url', array( &$this, 'attachment_url_filter' ), 10, 2 );
 
-		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+		//Set content-disposition header. Two options here:
+		// "attachment" -- force save-as dialog to pop up when file is downloaded (pre 1.3.1 default)
+		// "inline" -- attempt to open in browser (e.g., PDFs), if not possible, prompt with save as (1.3.1+ default)
+		$disposition = ( apply_filters( 'document_content_disposition_inline', true ) ) ? 'inline' : 'attachment';
+		header( 'Content-Disposition: ' . $disposition . '; filename="' . $filename . '"' );
 
 		//filetype and length
 		header( 'Content-Type: ' . $mimetype ); // always send this
