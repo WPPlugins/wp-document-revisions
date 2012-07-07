@@ -64,7 +64,7 @@ class Document_Revisions_Admin {
 		add_action( 'edit_user_profile_update', array( &$this, 'profile_update_cb' ) );
 
 		//Queue up JS
-		add_action( 'admin_init', array( &$this, 'enqueue_js' ) );
+		add_action( 'admin_enqueue_scripts', array( &$this, 'enqueue' ) );
 
 		//media filters
 		add_action( 'admin_init', array( &$this, 'filter_from_media' ) );
@@ -73,7 +73,10 @@ class Document_Revisions_Admin {
 		add_action( 'delete_post', array( &$this, 'delete_attachments_with_document'), 10, 1 );
 
 		//edit flow support
-		add_action( 'admin_init', array( &$this, 'edit_flow_admin_support' ), 20 );
+		add_action( 'admin_init', array( &$this, 'disable_workflow_states' ), 20 );
+
+		//admin css
+		add_filter( 'admin_body_class', array( &$this, 'admin_body_class_filter' ) );
 
 	}
 
@@ -128,7 +131,7 @@ class Document_Revisions_Admin {
 			6 => sprintf( __( 'Document published. <a href="%s">Download document</a>', 'wp-document-revisions' ), esc_url( get_permalink($post_ID) ) ),
 			7 => __( 'Document saved.', 'wp-document-revisions' ),
 			8 => sprintf( __( 'Document submitted. <a target="_blank" href="%s">Download document</a>', 'wp-document-revisions' ), esc_url( add_query_arg( 'preview', 'true', get_permalink( $post_ID ) ) ) ),
-			9 => sprintf( __( 'Document scheduled for: <strong>%1$s</strong>. <a target="_blank" href="%2$s">Preview document</a>', 'wp-document-revisions' ), date_i18n( __( 'M j, Y @ G:i' ), strtotime( $post->post_date ) ), esc_url( get_permalink( $post_ID ) ) ),
+			9 => sprintf( __( 'Document scheduled for: <strong>%1$s</strong>. <a target="_blank" href="%2$s">Preview document</a>', 'wp-document-revisions' ), date_i18n( sprintf( _x( '%1$s @ %2$s', '%1$s: date; %2$s: time', 'wp-document-revision' ), get_option( 'date_format' ), get_option( 'time_format' ) ), strtotime( $post->post_date ) ), esc_url( get_permalink( $post_ID ) ) ),
 			10 => sprintf( __( 'Document draft updated. <a target="_blank" href="%s">Download document</a>', 'wp-document-revisions' ), esc_url( add_query_arg( 'preview', 'true', get_permalink( $post_ID ) ) ) ),
 		);
 
@@ -182,22 +185,22 @@ class Document_Revisions_Admin {
 		$help = array(
 			'document' => array(
 				__( 'Basic Usage', 'wp-document-revisions' ) =>
-				__( '<p>This screen allows users to collaboratively edit documents and track their revision history. To begin, enter a title for the document, click <code>Upload New Version</code> and select the file from your computer.</p>
-										<p>Once successfully uploaded, you can enter a revision log message, assign the document an author, and describe its current workflow state.</p>
-										<p>When done, simply click <code>Update</code> to save your changes</p>', 'wp-document-revisions' ),
+			    	'<p>' . __( 'This screen allows users to collaboratively edit documents and track their revision history. To begin, enter a title for the document, click <code>Upload New Version</code> and select the file from your computer.', 'wp-document-revisions' ) . '</p>' .
+			    	'<p>' . __( 'Once successfully uploaded, you can enter a revision log message, assign the document an author, and describe its current workflow state.', 'wp-document-revisions' ) . '</p>' .
+					'<p>' . __( 'When done, simply click <code>Update</code> to save your changes', 'wp-document-revisions' ) . '</p>',
 				__( 'Revision Log', 'wp-document-revisions' ) =>
-				__( '<p>The revision log provides a short summary of the changes reflected in a particular revision. Used widely in the open-source community, it provides a comprehensive history of the document at a glance.</p>
-										<p>You can download and view previous versions of the document by clicking the timestamp in the revision log. You can also restore revisions by clicking the <code>restore</code> button beside the revision.</p>', 'wp-document-revisions' ),
+			    	'<p>' . __( 'The revision log provides a short summary of the changes reflected in a particular revision. Used widely in the open-source community, it provides a comprehensive history of the document at a glance.', 'wp-document-revisions' ) . '</p>' .
+					'<p>' . __( 'You can download and view previous versions of the document by clicking the timestamp in the revision log. You can also restore revisions by clicking the <code>restore</code> button beside the revision.', 'wp-document-revisions' ) . '</p>',
 				__( 'Workflow State', 'wp-document-revisions' ) =>
-				__( '<p>The workflow state field can be used to help team members understand at what stage a document sits within a particular organization&quot;s workflow. The field is optional, and can be customized or queried by clicking <code>Workflow States</code> on the left-hand side.</p>', 'wp-document-revisions' ) ,
+			    	'<p>' . __( 'The workflow state field can be used to help team members understand at what stage a document sits within a particular organization&quot;s workflow. The field is optional, and can be customized or queried by clicking <code>Workflow States</code> on the left-hand side.', 'wp-document-revisions' ) . '</p>',
 				__( 'Publishing Documents', 'wp-document-revisions' ) =>
-				__( '<p>By default, uploaded documents are only accessible to logged in users. Documents can be published, thus making them accessible to the world, by toggling their visibility in the "Publish" box in the top right corner. Any document marked as published will be accessible to anyone with the proper URL.</p>', 'wp-document-revisions' ),
+			    	'<p>' . __( 'By default, uploaded documents are only accessible to logged in users. Documents can be published, thus making them accessible to the world, by toggling their visibility in the "Publish" box in the top right corner. Any document marked as published will be accessible to anyone with the proper URL.', 'wp-document-revisions' ) . '</p>',
 			),
 			'edit-document' => array(
 				__( 'Documents', 'wp-document-revisions' ) =>
-				__( '<p>Below is a list of all documents to which you have access. Click the document title to edit the document or download the latest version.</p>
-									<p>To add a new document, click <strong>Add Document</strong> on the left-hand side.</p>
-									<p>To view all documents at a particular workflow state, click <strong>Workflow States</strong> in the menu on the left.</p>', 'wp-document-revisions' ),
+				    '<p>' . __( 'Below is a list of all documents to which you have access. Click the document title to edit the document or download the latest version.', 'wp-document-revisions' ) . '</p>' .
+					'<p>' . __( 'To add a new document, click <strong>Add Document</strong> on the left-hand side.', 'wp-document-revisions' ) . '</p>' .
+					'<p>' . __( 'To view all documents at a particular workflow state, click <strong>Workflow States</strong> in the menu on the left.', 'wp-document-revisions' ) . '</p>',
 			),
 		);
 
@@ -211,7 +214,7 @@ class Document_Revisions_Admin {
 		//convert array into string for pre-3.3 compatability
 		$output = '';
 		foreach ( $help[ $screen->id] as $label => $text )
-			$output .= '<h4>' . __( $label, 'wp-document-revisions' ) . '</h4>' . __( $text, 'wp-document-revisions' );
+			$output .= "<h4>{$label}</h4>{$text}";
 
 		return apply_filters( 'document_help', $output, $screen );
 
@@ -261,7 +264,6 @@ class Document_Revisions_Admin {
 		if ( taxonomy_exists( 'workflow_state' ) )
 			add_meta_box( 'workflow-state', __('Workflow State', 'wp-document-revisions'), array( &$this, 'workflow_state_metabox_cb'), 'document', 'side', 'default' );
 
-		add_action( 'admin_head', array( &$this, 'admin_css') );
 
 		//move author div to make room for ours
 		remove_meta_box( 'authordiv', 'document', 'normal' );
@@ -293,30 +295,25 @@ class Document_Revisions_Admin {
 
 		return $hidden;
 	}
-
-
+	
 	/**
-	 * Inject CSS into admin head
-	 * @since 0.5
+	 * Filter the admin body class to add additional classes which we can use conditionally
+	 * to style the page (e.g., when the document is locked
 	 */
-	function admin_css() {
-		global $post; ?>
-		<style>
-			#postdiv {display:none;}
-			#lock-notice {background-color: #D4E8BA; border-color: #92D43B; }
-			#document-revisions {width: 100%; text-align: left;}
-			#document-revisions td {padding: 5px 0 0 0;}
-			#workflow-state select {margin-left: 25px; width: 150px;}
-			#authordiv select {width: 150px;}
-			#lock_override {float:right; text-align: right; margin-top: 10px; padding-bottom: 5px; }
-			#revision-summary {display:none;}
-			#autosave-alert {display:none;}
-			<?php if ( $this->get_document_lock( $post ) ) { ?>
-			#publish, .add_media, #lock-notice {display: none;}
-			<?php } ?>
-			<?php do_action('document_admin_css'); ?>
-		</style>
-	<?php }
+	function admin_body_class_filter( $body_class ) {
+		
+		global $post;
+		
+		if ( !$this->verify_post_type() )
+			return $body_class;
+			
+		$body_class .= ' document';
+		
+		if ( $this->get_document_lock( $post ) )
+			$body_class .= ' document-locked';
+		
+		return $body_class;
+	}
 	
 	/**
 	 * Hide header (gallery, URL, library, etc.) links from media-upload
@@ -1009,7 +1006,7 @@ class Document_Revisions_Admin {
 	function workflow_state_save( $post_id ) {
 
 		//verify form submit
-		if ( !$_POST )
+		if ( !$_POST || !isset( $_POST['workflow_state_nonce'] ) )
 			return;
 
 		//autosave check
@@ -1065,12 +1062,20 @@ class Document_Revisions_Admin {
 			) );
 	}
 
-
 	/**
-	 *
+	 * Back Compat
 	 */
 	function enqueue_js() {
+		_deprecated_function( __FUNCTION__, '1.3.2 of WP Document Revisions', 'enqueue' );
+		$this->enqueue();
+		
+	}
 
+	/**
+	 * Enqueue admin JS and CSS files
+	 */
+	function enqueue() {
+		
 		//only include JS on document pages
 		if ( !$this->verify_post_type() )
 			return;
@@ -1092,10 +1097,16 @@ class Document_Revisions_Admin {
 			'days'                => __('%d days', 'wp-document-revisions'),
 			'offset'              => get_option( 'gmt_offset' ) * 3600,
 		);
+		
+		$wpdr = self::$parent;
 
+		//Enqueue JS
 		$suffix = ( WP_DEBUG ) ? '.dev' : '';
-		wp_enqueue_script( 'wp_document_revisions', plugins_url('/js/wp-document-revisions' . $suffix . '.js', dirname( __FILE__ ) ), array('jquery') );
+		wp_enqueue_script( 'wp_document_revisions', plugins_url('/js/wp-document-revisions' . $suffix . '.js', dirname( __FILE__ ) ), array('jquery'), $wpdr->version );
 		wp_localize_script( 'wp_document_revisions', 'wp_document_revisions', $data );
+		
+		//enqueue CSS
+		wp_enqueue_style( 'wp-document-revisions', plugins_url( '/css/style.css', dirname( __FILE__ ) ), null, $wpdr->version );
 
 	}
 
@@ -1195,24 +1206,31 @@ class Document_Revisions_Admin {
 			wp_delete_attachment( $post->post_content, false );
 
 	}
-
-
+	
 	/**
 	 * Provides support for edit flow and disables the default workflow state taxonomy
 	 * @since 1.1
 	 * @return unknown
 	 */
 	function edit_flow_admin_support() {
-
-		if ( !self::$parent->edit_flow_support() )
+		_deprecated_function( 'edit_flow_admin_support', '1.3.2 of WP Document Revisions', 'disable_workflow_states' );
+	}
+	
+	/**
+	 * Remove all hooks that activate workflow state support
+	 * use filter `document_use_workflow_states` to disable
+	 */
+	function disable_workflow_states() {
+		
+		if ( self::$parent->use_workflow_states() )
 			return false;
-
+			
 		remove_filter( 'manage_edit-document_columns', array( &$this, 'add_workflow_state_column' ) );
 		remove_action( 'manage_document_posts_custom_column', array( &$this, 'workflow_state_column_cb' ) );
 		remove_action( 'save_post', array( &$this, 'workflow_state_save' ) );
 		remove_action( 'admin_head', array( &$this, 'make_private' ) );
-
+	
+		
 	}
-
 
 }

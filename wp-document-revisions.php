@@ -3,7 +3,7 @@
 Plugin Name: WP Document Revisions
 Plugin URI: http://ben.balter.com/2011/08/29/wp-document-revisions-document-management-version-control-wordpress/
 Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow. 
-Version: 1.3.1
+Version: 1.3.2
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL3
@@ -31,7 +31,7 @@ License: GPL3
  *
  *  @copyright 2011-2012
  *  @license GPL v3
- *  @version 1.3.1
+ *  @version 1.3.2
  *  @package WP_Document_Revisions
  *  @author Benjamin J. Balter <ben@balter.com>
  */
@@ -40,6 +40,7 @@ class Document_Revisions {
 	static $instance;
 	static $key_length = 32;
 	static $meta_key   = 'document_revisions_feed_key';
+	public $version = '1.3.2';
 
 	/**
 	 * Initiates an instance of the class and adds hooks
@@ -50,7 +51,7 @@ class Document_Revisions {
 		self::$instance = &$this;
 
 		//admin
-		add_action( 'auth_redirect', array( &$this, 'admin_init' ) );
+		add_action( 'init', array( &$this, 'admin_init' ) );
 		add_action( 'init', array( &$this, 'i18n' ), 5 );
 
 		//CPT/CT
@@ -66,7 +67,7 @@ class Document_Revisions {
 		add_filter( 'init', array( &$this, 'inject_rules' ) );
 		add_action( 'post_type_link', array(&$this, 'permalink'), 10, 4 );
 		add_action( 'post_link', array(&$this, 'permalink'), 10, 4 );
-		add_filter( 'single_template', array(&$this, 'serve_file'), 10, 1 );
+		add_filter( 'template_include', array(&$this, 'serve_file'), 10, 1 );
 		add_filter( 'serve_document_auth', array( &$this, 'serve_document_auth'), 10, 3 );
 		add_action( 'parse_request', array( &$this, 'ie_cache_fix' ) );
 		add_filter( 'query_vars', array(&$this, 'add_query_var'), 10, 4 );
@@ -99,6 +100,7 @@ class Document_Revisions {
 
 		//edit flow
 		add_action( 'init', array( &$this, 'edit_flow_support' ), 11 );
+		add_action( 'init', array( &$this, 'use_workflow_states' ), 50 );
 
 		//load front-end features (shortcode, widgets, etc.)
 		include dirname( __FILE__ ) . '/includes/front-end.php';
@@ -121,6 +123,11 @@ class Document_Revisions {
 	 * @since 0.5
 	 */
 	function admin_init() {
+	
+		//only fire on admin + escape hatch to prevent fatal errors
+		if ( !is_admin() || class_exists( 'Document_Revisions_Admin' ) )
+			return;
+			
 		include dirname( __FILE__ ) . '/includes/admin.php';
 		$this->admin = new Document_Revisions_Admin( self::$instance );
 	}
@@ -163,7 +170,7 @@ class Document_Revisions {
 			'menu_position'        => null,
 			'register_meta_box_cb' => array( &$this->admin, 'meta_cb' ),
 			'supports'             => array( 'title', 'author', 'revisions', 'excerpt', 'custom-fields' ),
-			'menu_icon'            => plugins_url( '/menu-icon.png', __FILE__ ),
+			'menu_icon'            => plugins_url( '/img/menu-icon.png', __FILE__ ),
 		);
 
 		register_post_type( 'document', apply_filters( 'document_revisions_cpt', $args ) );
@@ -241,7 +248,7 @@ class Document_Revisions {
 		if ( !isset( $post) || !$this->verify_post_type() || strlen( $post->post_content ) > 0 )
 			return;
 
-		$post_pre = $post;
+		$post_pre = clone $post;
 
 		if ( $post->post_status == 'draft' || $post->post_status == 'auto-draft' )
 			$post->post_status = 'private';
@@ -655,6 +662,9 @@ class Document_Revisions {
 		global $post;
 		global $wp_query;
 		global $wp;
+		
+		if ( !is_single() )
+			return $template;
 
 		if ( !$this->verify_post_type( $post ) )
 			return $template;
@@ -769,7 +779,7 @@ class Document_Revisions {
 		}
 
 		//in case this is a large file, remove PHP time limits
-		set_time_limit( 0 );
+		@set_time_limit( 0 );
 
 		// If we made it this far, just serve the file
 		readfile( $file );
@@ -1427,12 +1437,33 @@ class Document_Revisions {
 		if ( $edit_flow->custom_status->module->options->post_types['document'] == 'off' )
 			return false;
 
-		//remove workflow state CT
-		remove_action( 'admin_init', array( &$this, 'initialize_workflow_states' ) );
-		remove_action( 'init', array( &$this, 'register_ct' ), 15 );
+		add_filters( 'document_use_workflow_states', '__return_false' );
 		
 		return true;
 
+	}
+	
+	/**
+	 * Toggles workflow states on and off
+	 * @return bool true if workflow states are on, otherwise false
+	 */
+	function use_workflow_states() {
+		
+		return apply_filters( 'document_use_workflow_states', true );
+		
+	}
+	
+	/**
+	 * Removes front-end hooks to add workflow state support
+	 */
+	function disable_workflow_states() {
+	
+		if ( $this->use_workflow_states() )
+			return;
+		
+		remove_action( 'admin_init', array( &$this, 'initialize_workflow_states' ) );
+		remove_action( 'init', array( &$this, 'register_ct' ), 15 );
+		
 	}
 
 
@@ -1493,6 +1524,9 @@ class Document_Revisions {
 			return $url;
 
 		$post = get_post( $postID );
+
+		if ( !$post )
+			return $url;
 
 		//user can't read revisions anyways, so just give them the URL of the latest revision
 		if ( !current_user_can( 'read_document_revisions' ) )
