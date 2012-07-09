@@ -4,7 +4,7 @@
 **Tags:** documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet, digital asset management, dam  
 **Requires at least:** 3.2  
 **Tested up to:** 3.5   
-**Stable tag:** 1.3.2
+**Stable tag:** 1.3.3
 
 [![Build Status](https://secure.travis-ci.org/benbalter/WP-Document-Revisions.png?branch=master)](http://travis-ci.org/benbalter/WP-Document-Revisions)
 
@@ -73,6 +73,8 @@ A document management and version control plugin that allows teams of any size t
 * French - [Hubert CAMPAN](http://omnimaki.com/)
 * Spanish - [TradiArt](http://www.tradiart.com/) and [elarequi](http://www.labitacoradeltigre.com)
 * Norwegian - Daniel Haugen
+* German -[Konstantin Obenland](http://en.wp.obenland.it/)
+* Chinese - Tim Ren
 
 *WP Document Revisions was developed by a [law student and a business student](http://ben.balter.com) with a [grant from Google](http://code.google.com/soc/), and in close coordination with and under the watchful eye of WordPress.org's lead developers (Although neither relationship should imply an endorsement). Special thanks to Jon Cave, Aaron Jorbin, Mitcho Erlewine, and Andrew Nacin for their guidance.*
 
@@ -134,6 +136,13 @@ WP Document Revisions is an open source project and is supported by the efforts 
 Please see (and feel free to contribute to) the [Frequently Asked Questions Wiki](https://github.com/benbalter/WP-Document-Revisions/wiki/Frequently-Asked-Questions).
 
 ## Changelog ##
+
+### 1.3.3 ###
+* Fix for fatal error (undefined function) when Edit Flow custom post status were enabled, props [Leho Kraav](http://leho.kraav.com/), fixes [#24](https://github.com/benbalter/WP-Document-Revisions/issues/24)
+* Fix for [testing framework](https://github.com/nb/wordpress-tests) not being properly included in plugin repository due to bad [deploy script](https://github.com/benbalter/Github-to-WordPress-Plugin-Directory-Deployment-Script)
+* Added German translation (de_DE), special thanks to [Konstantin Obenland](http://en.wp.obenland.it/)
+* Added Chinese translation (zh_CN), special thanks to Tim Ren
+* Updated Spanish, French, and Norwegian translations
 
 ### 1.3.2 ###
 * Plugin documentation now maintained in [collaboratively edited wiki](https://github.com/benbalter/WP-Document-Revisions/wiki). Feel free to contribute!
