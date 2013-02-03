@@ -3,7 +3,7 @@
 Plugin Name: WP Document Revisions
 Plugin URI: http://ben.balter.com/2011/08/29/wp-document-revisions-document-management-version-control-wordpress/
 Description: A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow.
-Version: 1.3.4
+Version: 1.3.5
 Author: Benjamin J. Balter
 Author URI: http://ben.balter.com
 License: GPL3
@@ -31,7 +31,7 @@ License: GPL3
  *
  *  @copyright 2011-2012
  *  @license GPL v3
- *  @version 1.3.4
+ *  @version 1.3.5
  *  @package WP_Document_Revisions
  *  @author Benjamin J. Balter <ben@balter.com>
  */
@@ -40,7 +40,7 @@ class Document_Revisions {
 	static $instance;
 	static $key_length = 32;
 	static $meta_key   = 'document_revisions_feed_key';
-	public $version = '1.3.4';
+	public $version = '1.3.5';
 
 	/**
 	 * Initiates an instance of the class and adds hooks
@@ -369,7 +369,13 @@ class Document_Revisions {
 		if ( get_post_type( $post ) == 'attachment' )
 			$attachment = $post;
 		else if ( get_post_type( $post ) == 'document' )
-				$attachment = get_post( $this->get_latest_revision( $post->ID )->post_content );
+				$latest_revision = $this->get_latest_revision( $post->ID );
+
+				// verify a previous revision exists
+				if ( !$latest_revision )
+					return '';
+					
+				$attachment = get_post( $latest_revision->post_content );
 
 			//sanity check in case post_content somehow doesn't represent an attachment,
 			// or in case some sort of non-document, non-attachment object/ID was passed
@@ -743,18 +749,18 @@ class Document_Revisions {
 		// "attachment" -- force save-as dialog to pop up when file is downloaded (pre 1.3.1 default)
 		// "inline" -- attempt to open in browser (e.g., PDFs), if not possible, prompt with save as (1.3.1+ default)
 		$disposition = ( apply_filters( 'document_content_disposition_inline', true ) ) ? 'inline' : 'attachment';
-		header( 'Content-Disposition: ' . $disposition . '; filename="' . $filename . '"' );
+		@header( 'Content-Disposition: ' . $disposition . '; filename="' . $filename . '"' );
 
 		//filetype and length
-		header( 'Content-Type: ' . $mimetype ); // always send this
-		header( 'Content-Length: ' . filesize( $file ) );
+		@header( 'Content-Type: ' . $mimetype ); // always send this
+		@header( 'Content-Length: ' . filesize( $file ) );
 
 		//modified
 		$last_modified = gmdate( 'D, d M Y H:i:s', filemtime( $file ) );
 		$etag = '"' . md5( $last_modified ) . '"';
-		header( "Last-Modified: $last_modified GMT" );
-		header( 'ETag: ' . $etag );
-		header( 'Expires: ' . gmdate( 'D, d M Y H:i:s', time() + 100000000 ) . ' GMT' );
+		@header( "Last-Modified: $last_modified GMT" );
+		@header( 'ETag: ' . $etag );
+		@header( 'Expires: ' . gmdate( 'D, d M Y H:i:s', time() + 100000000 ) . ' GMT' );
 
 		// Support for Conditional GET
 		$client_etag = isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) ? stripslashes( $_SERVER['HTTP_IF_NONE_MATCH'] ) : false;
@@ -1087,33 +1093,37 @@ class Document_Revisions {
 
 	/**
 	 * Intercepts RSS feed redirect and forces our custom feed
+	 *
+	 * Note: Use `add_filter( 'document_custom_feed', '__return_false' )` to shortcircuit
+	 *
 	 * @since 0.5
 	 * @param string $default the original feed
 	 * @return string the slug for our feed
 	 */
 	function hijack_feed( $default ) {
 
-		if ( !$this->verify_post_type() )
+		if ( !$this->verify_post_type() || !apply_filters( 'document_custom_feed', true ) )
 			return $default;
 
 		return 'revision_log';
-
+			
 	}
 
 
 	/**
 	 * Verifies that users are auth'd to view a revision feed
+	 *
+	 * Note: Use `add_filter( 'document_verify_feed_key', '__return_false' )` to shortcircuit
+	 *
 	 * @since 0.5
 	 */
 	function revision_feed_auth() {
-		global $wpdb;
 
-		if ( !$this->verify_post_type() )
+		if ( !$this->verify_post_type() || !apply_filters( 'document_verify_feed_key', true ) )
 			return;
 
 		if ( is_feed() && !$this->validate_feed_key() )
-			wp_die( __( 'Sorry, this is a private feed.', 'wp-document-revisions' ) );
-
+				wp_die( __( 'Sorry, this is a private feed.', 'wp-document-revisions' ) );
 
 	}
 
