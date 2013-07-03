@@ -71,6 +71,9 @@ A document management and version control plugin that allows teams of any size t
 * Chinese - Tim Ren
 * Swedish - Daniel Kroon, [Examinare AB](http://www.examinare.biz/), Sweden.
 * Czech - Hynek Šťavík
+* Italian - @guterboit
+* Russian - Evgeny Vlasov
+* Dutch - @tijscruysen
 
 *WP Document Revisions was developed by a [law student and a business student](http://ben.balter.com) with a [grant from Google](http://code.google.com/soc/), and in close coordination with and under the watchful eye of WordPress.org's lead developers (Although neither relationship should imply an endorsement). Special thanks to Jon Cave, Aaron Jorbin, Mitcho Erlewine, and Andrew Nacin for their guidance.*
 
@@ -102,6 +105,14 @@ Please see (and feel free to contribute to) the [Frequently Asked Questions Wiki
 
 
 ## Changelog ##
+
+### 1.3.6 ###
+* Added Italian translation, props @guterboit
+* Added Russian translation, props Evgeny Vlasov
+* Updated all translations
+* Workflow state saving improvements, props @cojennin ([#48](https://github.com/benbalter/WP-Document-Revisions/pull/48))
+* Fix restore revision link bug, props @cojennin ([#55](https://github.com/benbalter/WP-Document-Revisions/issues/55))
+* Welcome @cojennin to the core team. [Want to join?](https://github.com/benbalter/WP-Document-Revisions/wiki/How-to-Contribute)
 
 ### 1.3.5 ###
 * Added Dutch translation, props @tijscruysen.
