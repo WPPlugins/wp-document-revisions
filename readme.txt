@@ -4,7 +4,7 @@ Contributors: benbalter
 Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet, digital asset management
 Requires at least: 3.9
 Tested up to: 4.9.2
-Stable tag: 3.1.0
+Stable tag: 3.1.1
 
 == Description ==
 
@@ -16,7 +16,7 @@ Stable tag: 3.1.0
 2. A **collaboration tool** to empower teams to collaboratively draft, edit, and refine documents
 3. A **file hosting solution** to publish and securely deliver files to a team, to clients, or to the public
 
-See [**the full list of features**](features.md) for more information.
+See [**the full list of features**](http://ben.balter.com/wp-document-revisions/features/) for more information.
 
 == Documentation ==
 
@@ -24,21 +24,73 @@ See [the full documentation](http://ben.balter.com/wp-document-revisions)
 
 = Learn =
 
-* [Features and Overview](features.md)
-* [Screenshots](screenshots.md)
-* [Installation](installation.md)
-* [Frequently Asked Questions](frequently-asked-questions.md)
-* [Links](links.md)
-* [Where to get Support or Report an Issue](SUPPORT.md)
-* [Translations](translations.md)
-* [Useful Plugins and Tools](plugins-and-tools.md)
+* [Features and Overview](http://ben.balter.com/wp-document-revisions/features/)
+* [Screenshots](http://ben.balter.com/wp-document-revisions/screenshots/)
+* [Installation](http://ben.balter.com/wp-document-revisions/installation/)
+* [Frequently Asked Questions](http://ben.balter.com/wp-document-revisions/frequently-asked-questions/)
+* [Links](http://ben.balter.com/wp-document-revisions/links/)
+* [Where to get Support or Report an Issue](http://ben.balter.com/wp-document-revisions/SUPPORT/)
+* [Translations](http://ben.balter.com/wp-document-revisions/translations/)
+* [Useful Plugins and Tools](http://ben.balter.com/wp-document-revisions/plugins-and-tools/)
 
 = Get Involved =
 
-* [How to Contribute](CONTRIBUTING.md)
+* [How to Contribute](http://ben.balter.com/wp-document-revisions/CONTRIBUTING/)
 * [Join the List Serve](https://groups.google.com/forum/#!forum/wp-document-revisions)
 
 [Photo via antphotos](http://www.flickr.com/photos/antphotos/3903433061/)
+
+
+== Features ==
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/VpsTNSiJKis" frameborder="0" allowfullscreen></iframe>
+
+= Overview =
+
+**Powerful Collaboration Tools** - *With great power does not have to come great complexity.* Based on a simple philosophy of putting powerful but intuitive tools in the hands of managers and content creators, WP Document Revisions leverages many of the essential WordPress features that, for more than eight years, have been tested and proven across countless industries — posts, attachments, revisions, taxonomies, authentication, and permalinks — to make collaborating on the creation and publication of documents a natural endeavor. Think of it as an [open-source and more intuitive version](http://ben.balter.com/2011/04/04/when-all-you-have-is-a-pair-of-bolt-cutters/) of the popular Microsoft collaboration suite, [Sharepoint.](http://sharepoint.microsoft.com/en-us/Pages/default.aspx)
+
+**Document History** - At each step of the authoring process, WP Document Revisions gives you an instant snapshot of your team's progress and the document's history. It even gives you the option to revert back to a previous revision — so don't fret if you make a mistake — or receive updates on changes to the document right in your favorite feed reader.
+
+**Access Control** - Each document is given a persistent URL (e.g., yourcompany.com/documents/2011/08/TPS-Report.doc) which can be private (securely delivered only to members of your organization), password protected (available only to those you select such as clients or contractors), or public (published and hosted for the world to see). If you catch a typo and upload a new version, that URL will continue to point to the latest version, regardless of how many changes you make.
+
+**Enterprise Security** - Worried about storing propriety or sensitive information? WP Document Revisions was built from the first line of code with government- and enterprise-grade security in mind. Each file is masked behind an anonymous 128-bit [MD5 hash](http://en.wikipedia.org/wiki/MD5) as soon as it touches the server, and requests for files are transparently routed through WordPress's time-tested URL rewriting, authentication, and permission systems (which can even [integrate with existing enterprise active directory](http://wordpress.org/extend/plugins/active-directory-integration/) or [LDAP servers](http://wordpress.org/extend/plugins/simple-ldap-login/)). Need more security? WP Document Revisions allows you to store documents in a folder above the `htdocs` or `public_html` [web root](http://httpd.apache.org/docs/2.0/mod/core.html#documentroot), further ensuring that only those you authorize have access to your work.
+
+**Customization** - WP Document Revisions recognizes that no two teams are identical, and as a result, molds to your firm's needs, not the other way around. Need to track additional information associated with a document? Departments, editors, issues, sections, even arbitrary key-value pairs — whatever you can throw at it, it can handle. Development and customization costs are further minimized by its extensive plugin API, and the [WordPress Custom Taxonomy Generator](http://themergency.com/generators/wordpress-custom-taxonomy/) makes it easy for even the uninitiated to add custom taxonomies to documents. Need an audit trail to track check-ins and check-outs? User-level permissions based on the document's state or another custom taxonomy? Support for third-party encryption? Check out the [WP Document Revisions Code Cookbook](https://github.com/benbalter/WP-Document-Revisions-Code-Cookbook) for sample code. Looking for even more advanced control of your workflow? WP Document Revisions will detect the popular workflow plugin [Edit Flow](http://editflow.org), if installed, and will automatically pull [Edit Flow’s advanced workflow management tools](http://ben.balter.com/2011/10/24/advanced-workflow-management-tools-for-wp-document-revisions/) into WP Document Revisions. Simply put, virtually every aspect of the plugin's functionality from workflow states to user-level permissions can be fully customized to your team's unique needs.
+
+**Future Proof** - Switching costs a concern? WP Document Revisions is built with tomorrow's uncertainty in mind. Equally at home in an in-house server room as it is in the cloud, moving individual files or entire document repositories in and out of WP Document Revisions is a breeze (history and all). And since the software is open-source, you can easily add tools to automate the process of moving to or integrating with future third-party systems.
+
+= Features =
+
+* Support for any file type (docs, spreadsheets, images, PDFs — anything!)
+* Securely stores unlimited revisions of your business's essential files
+* Provides a full file history in the form of a revision log, accessible via RSS
+* Helps you track and organize documents as they move through your organization's existing workflow
+* Each file gets a permanent, authenticated URL that always points to the latest version
+* Each revision gets its own unique url (e.g.,TPS-Report-revision-3.doc) accessible only to those you deem
+* Files are intuitively checked out and locked to prevent revisions from colliding
+* Toggle documents between public, private, and password protected with a single mouse click
+* Runs in-house or in the cloud
+* Secure: filenames are hashed on upload and files are only accessible through WordPress's proven authentication system
+* Can move document upload folder to location outside of web root to further ensure government- and enterprise-grade security
+* Documents and Revisions shortcodes, Recently Revised Documents widget
+* Multisite and Windows (XAMPP) support
+* French and Spanish language support (easily translated to your language)
+* Integration with [Edit Flow](http://editflow.org)
+* Recently Revised Documents Widget, shortcodes, and templating functions for front-end integration
+* Beta: WebDAV support. Edit via supported Microsoft Office versions (2010+)
+
+= Features Available via the [Code Cookbook](https://github.com/benbalter/WP-Document-Revisions-Code-Cookbook) =
+
+* **Audit Trail** - creates check in / check out audit trail for all documents
+* **Taxonomy-based Permissions** - allows setting user-level permissions based on a custom taxonomy such as department
+* **Third Party Encryption** - example of how to integrate at rest encryption using third-party tools
+* **Rename Documents** - changes all references to "Documents" in the interface to any label of your choosing
+* **State Change Notification** - how to use document api to allow users to receive notification whenever documents change workflow state
+* **Bulk Import** - how to batch import a directory (or other list) of files as documents
+* **Filetype Taxonomy** - Adds support to filter by filetype
+* **Track Changes** - Auto-generates and appends revision summaries for changes to taxonomies, title, and visibility
+* **Remove Workflow States** - Completely removes Workflow state taxonomy backend and UI
+* **Change Tracker** - Auto-generates and appends revision summaries for changes to taxonomies, title, and visibility
 
 
 == Useful plugins and tools ==
@@ -49,6 +101,10 @@ See [the full documentation](http://ben.balter.com/wp-document-revisions)
 
 
 == Changelog ==
+
+= 3.1.1 =
+
+Updated documentation.
 
 = 3.1.0 =
 
@@ -316,103 +372,6 @@ See [the full documentation](http://ben.balter.com/wp-document-revisions)
 ![A typical WP Document Revisions edit document screen.](https://raw.githubusercontent.com/benbalter/wp-document-revisions/master/screenshot-1.png)
 
 
-=== Contributing to WP Document Revisions ===
-
-Hi there! We're thrilled that you'd like to contribute to WP Document Revisions. Your help is essential for keeping it great.
-
-WP Document Revisions is an open source project supported by the efforts of an entire community and built one contribution at a time by users like you. We'd love for you to get involved. Whatever your level of skill or however much time you can give, your contribution is greatly appreciated. There are many ways to contribute, from writing tutorials or blog posts, improving the documentation, submitting bug reports and feature requests, helping other users by commenting on issues, or writing code which can be incorporated into WP Document Revisions itself.
-
-Following these guidelines helps to communicate that you respect the time of the developers managing and developing this open source project. In return, they should reciprocate that respect in addressing your issue, assessing changes, and helping you finalize your pull requests.
-
-
-== Looking for support? ==
-
-We'd love to help. Check out [the support guidelines](SUPPORT.md).
-
-== How to report a bug ==
-
-Think you found a bug? Please check [the list of open issues](https://github.com/benbalter/wp-document-revisions/issues) to see if your bug has already been reported. If it hasn't please [submit a new issue](https://github.com/benbalter/wp-document-revisions/issues/new).
-
-Here are a few tips for writing *great* bug reports:
-
-* Describe the specific problem (e.g., "widget doesn't turn clockwise" versus "getting an error")
-* Include the steps to reproduce the bug, what you expected to happen, and what happened instead
-* Check that you are using the latest version of the project and its dependencies
-* Include what version of the project your using, as well as any relevant dependencies
-* Only include one bug per issue. If you have discovered two bugs, please file two issues
-* Include screenshots or screencasts whenever possible
-* Even if you don't know how to fix the bug, including a failing test may help others track it down
-
-**If you find a security vulnerability, do not open an issue. Please email ben@balter.com instead.**
-
-== How to suggest a feature or enhancement ==
-
-If you find yourself wishing for a feature that doesn't exist in WP Document Revisions, you are probably not alone. There are bound to be others out there with similar needs. Many of the features that WP Document Revisions has today have been added because our users saw the need.
-
-Feature requests are welcome. But take a moment to find out whether your idea fits with the scope and goals of the project. It's up to you to make a strong case to convince the project's developers of the merits of this feature. Please provide as much detail and context as possible, including describing the problem you're trying to solve.
-
-[Open an issue](https://github.com/benbalter/wp-document-revisions/issues/new) which describes the feature you would like to see, why you want it, how it should work, etc.
-
-
-== Ways to Contribute ==
-
-* **Everyone** - Jump in and answer questions in [the support forums](http://wordpress.org/support/plugin/wp-document-revisions), or help expand the projects [documentation](https://github.com/benbalter/WP-Document-Revisions/tree/master/docs) to make it easier for other users to get started
-* **Users** - download the latest [development version](https://github.com/benbalter/WP-Document-Revisions/) of the plugin, and [submit bug/feature requests](https://github.com/benbalter/WP-Document-Revisions/issues).
-* **Non-English Speaking Users** - [Contribute a translation](https://crowdin.com/project/wordpress-document-revisions) using the Crowdin web interface - no technical knowledge required.
-* **Developers** - [Fork the development version](https://github.com/benbalter/WP-Document-Revisions/) and submit a pull request, especially for any [known issues](https://github.com/benbalter/WP-Document-Revisions/issues?direction=desc&amp;sort=created&amp;state=open)
-
-
-== Your first contribution ==
-
-We'd love for you to contribute to the project. Unsure where to begin contributing to WP Document Revisions? You can start by looking through these "good first issue" and "help wanted" issues:
-
-* [Good first issues](https://github.com/benbalter/wp-document-revisions/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) - issues which should only require a few lines of code and a test or two
-* [Help wanted issues](https://github.com/benbalter/wp-document-revisions/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) - issues which may be a bit more involved, but are specifically seeking community contributions
-
-*p.s. Feel free to ask for help; everyone is a beginner at first* :smiley_cat:
-
-== How to propose changes ==
-
-Here's a few general guidelines for proposing changes:
-
-* If you are changing any user-facing functionality, please be sure to update the documentation
-* If you are adding a new behavior or changing an existing behavior, please be sure to update the corresponding test(s)
-* Each pull request should implement **one** feature or bug fix. If you want to add or fix more than one thing, submit more than one pull request
-* Do not commit changes to files that are irrelevant to your feature or bug fix
-* Don't bump the version number in your pull request (it will be bumped prior to release)
-* Write [a good commit message](http://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html)
-
-At a high level, [the process for proposing changes](https://guides.github.com/introduction/flow/) is:
-
-1. [Fork](https://github.com/benbalter/wp-document-revisions/fork) and clone the project
-2. Configure and install the dependencies: `script/bootstrap`
-3. Make sure the tests pass on your machine: `script/cibuild`
-4. Create a descriptively named branch: `git checkout -b my-branch-name`
-5. Make your change, add tests and documentation, and make sure the tests still pass
-6. Push to your fork and [submit a pull request](https://github.com/benbalter/wp-document-revisions/compare) describing your change
-7. Pat your self on the back and wait for your pull request to be reviewed and merged
-
-**Interesting in submitting your first Pull Request?** It's easy! You can learn how from this *free* series [How to Contribute to an Open Source Project on GitHub](https://egghead.io/series/how-to-contribute-to-an-open-source-project-on-github)
-
-== Bootstrapping your local development environment ==
-
-`script/bootstrap`
-
-== Running tests ==
-
-`script/cibuild`
-
-== Code of conduct ==
-
-This project is governed by [the Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code.
-
-== Additional Resources ==
-
-* [Contributing to Open Source on GitHub](https://guides.github.com/activities/contributing-to-open-source/)
-* [Using Pull Requests](https://help.github.com/articles/using-pull-requests/)
-* [GitHub Help](https://help.github.com)
-
-
 == Links ==
 
 * [Source Code](https://github.com/benbalter/WP-Document-Revisions/) (GitHub)
@@ -422,58 +381,6 @@ This project is governed by [the Contributor Covenant Code of Conduct](CODE_OF_C
 * [Project Wiki](https://github.com/benbalter/WP-Document-Revisions/wiki)
 * [Where to get Support or Report an Issue](https://github.com/benbalter/WP-Document-Revisions/wiki/Where-to-get-Support-or-Report-an-Issue)
 * [How to Contribute](https://github.com/benbalter/WP-Document-Revisions/wiki/How-to-Contribute)
-
-
-== Features ==
-
-<iframe width="560" height="315" src="https://www.youtube.com/embed/VpsTNSiJKis" frameborder="0" allowfullscreen></iframe>
-
-= Overview =
-
-**Powerful Collaboration Tools** - *With great power does not have to come great complexity.* Based on a simple philosophy of putting powerful but intuitive tools in the hands of managers and content creators, WP Document Revisions leverages many of the essential WordPress features that, for more than eight years, have been tested and proven across countless industries — posts, attachments, revisions, taxonomies, authentication, and permalinks — to make collaborating on the creation and publication of documents a natural endeavor. Think of it as an [open-source and more intuitive version](http://ben.balter.com/2011/04/04/when-all-you-have-is-a-pair-of-bolt-cutters/) of the popular Microsoft collaboration suite, [Sharepoint.](http://sharepoint.microsoft.com/en-us/Pages/default.aspx)
-
-**Document History** - At each step of the authoring process, WP Document Revisions gives you an instant snapshot of your team's progress and the document's history. It even gives you the option to revert back to a previous revision — so don't fret if you make a mistake — or receive updates on changes to the document right in your favorite feed reader.
-
-**Access Control** - Each document is given a persistent URL (e.g., yourcompany.com/documents/2011/08/TPS-Report.doc) which can be private (securely delivered only to members of your organization), password protected (available only to those you select such as clients or contractors), or public (published and hosted for the world to see). If you catch a typo and upload a new version, that URL will continue to point to the latest version, regardless of how many changes you make.
-
-**Enterprise Security** - Worried about storing propriety or sensitive information? WP Document Revisions was built from the first line of code with government- and enterprise-grade security in mind. Each file is masked behind an anonymous 128-bit [MD5 hash](http://en.wikipedia.org/wiki/MD5) as soon as it touches the server, and requests for files are transparently routed through WordPress's time-tested URL rewriting, authentication, and permission systems (which can even [integrate with existing enterprise active directory](http://wordpress.org/extend/plugins/active-directory-integration/) or [LDAP servers](http://wordpress.org/extend/plugins/simple-ldap-login/)). Need more security? WP Document Revisions allows you to store documents in a folder above the `htdocs` or `public_html` [web root](http://httpd.apache.org/docs/2.0/mod/core.html#documentroot), further ensuring that only those you authorize have access to your work.
-
-**Customization** - WP Document Revisions recognizes that no two teams are identical, and as a result, molds to your firm's needs, not the other way around. Need to track additional information associated with a document? Departments, editors, issues, sections, even arbitrary key-value pairs — whatever you can throw at it, it can handle. Development and customization costs are further minimized by its extensive plugin API, and the [WordPress Custom Taxonomy Generator](http://themergency.com/generators/wordpress-custom-taxonomy/) makes it easy for even the uninitiated to add custom taxonomies to documents. Need an audit trail to track check-ins and check-outs? User-level permissions based on the document's state or another custom taxonomy? Support for third-party encryption? Check out the [WP Document Revisions Code Cookbook](https://github.com/benbalter/WP-Document-Revisions-Code-Cookbook) for sample code. Looking for even more advanced control of your workflow? WP Document Revisions will detect the popular workflow plugin [Edit Flow](http://editflow.org), if installed, and will automatically pull [Edit Flow’s advanced workflow management tools](http://ben.balter.com/2011/10/24/advanced-workflow-management-tools-for-wp-document-revisions/) into WP Document Revisions. Simply put, virtually every aspect of the plugin's functionality from workflow states to user-level permissions can be fully customized to your team's unique needs.
-
-**Future Proof** - Switching costs a concern? WP Document Revisions is built with tomorrow's uncertainty in mind. Equally at home in an in-house server room as it is in the cloud, moving individual files or entire document repositories in and out of WP Document Revisions is a breeze (history and all). And since the software is open-source, you can easily add tools to automate the process of moving to or integrating with future third-party systems.
-
-= Features =
-
-* Support for any file type (docs, spreadsheets, images, PDFs — anything!)
-* Securely stores unlimited revisions of your business's essential files
-* Provides a full file history in the form of a revision log, accessible via RSS
-* Helps you track and organize documents as they move through your organization's existing workflow
-* Each file gets a permanent, authenticated URL that always points to the latest version
-* Each revision gets its own unique url (e.g.,TPS-Report-revision-3.doc) accessible only to those you deem
-* Files are intuitively checked out and locked to prevent revisions from colliding
-* Toggle documents between public, private, and password protected with a single mouse click
-* Runs in-house or in the cloud
-* Secure: filenames are hashed on upload and files are only accessible through WordPress's proven authentication system
-* Can move document upload folder to location outside of web root to further ensure government- and enterprise-grade security
-* Documents and Revisions shortcodes, Recently Revised Documents widget
-* Multisite and Windows (XAMPP) support
-* French and Spanish language support (easily translated to your language)
-* Integration with [Edit Flow](http://editflow.org)
-* Recently Revised Documents Widget, shortcodes, and templating functions for front-end integration
-* Beta: WebDAV support. Edit via supported Microsoft Office versions (2010+)
-
-= Features Available via the [Code Cookbook](https://github.com/benbalter/WP-Document-Revisions-Code-Cookbook) =
-
-* **Audit Trail** - creates check in / check out audit trail for all documents
-* **Taxonomy-based Permissions** - allows setting user-level permissions based on a custom taxonomy such as department
-* **Third Party Encryption** - example of how to integrate at rest encryption using third-party tools
-* **Rename Documents** - changes all references to "Documents" in the interface to any label of your choosing
-* **State Change Notification** - how to use document api to allow users to receive notification whenever documents change workflow state
-* **Bulk Import** - how to batch import a directory (or other list) of files as documents
-* **Filetype Taxonomy** - Adds support to filter by filetype
-* **Track Changes** - Auto-generates and appends revision summaries for changes to taxonomies, title, and visibility
-* **Remove Workflow States** - Completely removes Workflow state taxonomy backend and UI
-* **Change Tracker** - Auto-generates and appends revision summaries for changes to taxonomies, title, and visibility
 
 
 == Installation ==
