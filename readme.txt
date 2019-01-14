@@ -4,7 +4,7 @@ Contributors: benbalter
 Tags: documents, uploads, attachments, document management, enterprise, version control, revisions, collaboration, journalism, government, files, revision log, document management, intranet, digital asset management
 Requires at least: 3.9
 Tested up to: 4.9.8
-Stable tag: 3.2.0
+Stable tag: 3.2.1
 
 == Description ==
 
@@ -101,6 +101,13 @@ See [the full documentation](http://ben.balter.com/wp-document-revisions)
 
 
 == Changelog ==
+
+= 3.2.1 =
+
+* Fix for $wp_query->query_vars being null (#136) @benbalter
+* Media Library URL’s change after plugin update (#139) @NeilWJames
+* New Crowdin translations (#137) @benbalter
+* New Crowdin translations (#138) @benbalter
 
 = 3.2.0 =
 
