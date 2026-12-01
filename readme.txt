@@ -2,26 +2,35 @@
 
 Contributors: benbalter, nwjames
 Tags: documents, document management, version control, collaboration, revisions
-Requires at least: 5.0
-Tested up to: 6.9
-Requires PHP: 7.4
-Stable tag: 4.0.5
+Requires at least: 5.9
+Tested up to: 7.2
+Requires PHP: 8.0
+Stable tag: 5.8.6
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-A document management and version control plugin for WordPress that allows teams of any size to collaboratively edit files and manage their workflow.
+Document management and version control for WordPress. Collaborate on files, track every revision, and auto-generate change summaries with AI.
 
 == Description ==
 
 == What is WP Document Revisions? ==
 
-[WP Document Revisions](https://wordpress.org/plugins/wp-document-revisions/) is a [document management](https://en.wikipedia.org/wiki/Document_management_system) and [version control](http://en.wikipedia.org/wiki/Revision_control) plugin. Built for time-sensitive and mission-critical projects, teams can collaboratively edit files of any format -- text documents, spreadsheets, images, sheet music... anything -- all the while, seamlessly tracking the document's progress as it moves through your organization's existing workflow.
+[WP Document Revisions](https://wordpress.org/plugins/wp-document-revisions/) is a [document management](https://en.wikipedia.org/wiki/Document_management_system) and [version control](http://en.wikipedia.org/wiki/Revision_control) plugin. Built for time-sensitive and mission-critical projects, teams can collaboratively edit files of any format -- text documents, spreadsheets, images, sheet music... anything -- all the while, seamlessly tracking the document's progress as it moves through your organization's existing workflow. It's been downloaded more than 200,000 times from WordPress.org.
 
 = WP Document Revisions is three things =
 
 1. **📁 Document Management System (DMS)** - Track, store, and organize files of any format
 2. **👥 Collaboration Tool** - Empower teams to collaboratively draft, edit, and refine documents
 3. **🔒 File Hosting Solution** - Publish and securely deliver files to teams, clients, or the public
+
+= ✨ Modern and AI-ready =
+
+WP Document Revisions keeps pace with modern WordPress:
+
+- **🔍 Full-text search inside your files** — native text extraction from PDF, DOCX, and ODT documents (pluggable for more formats) makes document *contents* searchable, not just their titles.
+- **🤖 AI-generated revision summaries** — powered by the [WordPress 7.0 AI Client](https://make.wordpress.org/core/2026/03/24/introducing-the-ai-client-in-wordpress-7-0/), each new revision can be summarized automatically from a diff against the prior version and pre-filled into the revision log for your review (opt-in, with per-document and sitewide opt-outs).
+- **🧱 Block editor support** — an opt-in Gutenberg editing experience with a document sidebar panel for uploads, revision summaries, and lock status.
+- **🔌 REST API & WP-CLI** — manage documents headlessly and backfill the search/AI cache across your whole library from the command line.
 
 See [**the full list of features**](https://wp-document-revisions.github.io/wp-document-revisions/features/) for more information.
 
@@ -38,10 +47,11 @@ See [**the full list of features**](https://wp-document-revisions.github.io/wp-d
 = 📖 User Documentation =
 
 - **[Frequently Asked Questions](https://wp-document-revisions.github.io/wp-document-revisions/frequently-asked-questions/)** - Common questions answered
-- **[Block Editor Support](https://wp-document-revisions.github.io/wp-document-revisions/block-editor/)** - ⚠️ Experimental Gutenberg support (opt-in)
+- **[Block Editor Support](https://wp-document-revisions.github.io/wp-document-revisions/block-editor/)** - Opt-in Gutenberg editing for documents
 - **[Plugin Actions](https://wp-document-revisions.github.io/wp-document-revisions/actions/)** - Available WordPress actions
 - **[Plugin Filters](https://wp-document-revisions.github.io/wp-document-revisions/filters/)** - Available WordPress filters
 - **[Plugin Shortcodes and Widget](https://wp-document-revisions.github.io/wp-document-revisions/shortcodes/)** - Display documents on your site
+- **[Document Notifications](https://wp-document-revisions.github.io/wp-document-revisions/notifications/)** - Email people when a document changes state or gets a new revision
 - **[Useful Plugins and Tools](https://wp-document-revisions.github.io/wp-document-revisions/useful-plugins-and-tools/)** - Extend functionality
 - **[Cookbook](https://wp-document-revisions.github.io/wp-document-revisions/cookbook/README/)** - Integration guides and recipes
 - **[Translations](https://wp-document-revisions.github.io/wp-document-revisions/translations/)** - Multi-language support
@@ -87,22 +97,29 @@ See [**the full list of features**](https://wp-document-revisions.github.io/wp-d
 - Can move document upload folder to location outside of web root to further ensure government- and enterprise-grade security
 - Documents and Revisions shortcodes, Recently Revised Documents widget
 - Multisite and Windows (XAMPP) support
-- Multiple language support including French, Spanish and German (easily translated to your language)
+- Fully translatable, with community translations delivered as WordPress.org language packs ([help translate](https://translate.wordpress.org/projects/wp-plugins/wp-document-revisions/))
 - Integration with [Edit Flow](https://editflow.org), PublishPress or PublishPress Statuses.
-- Opt-in [Block Editor (Gutenberg) support](https://wp-document-revisions.github.io/wp-document-revisions/block-editor/) with document sidebar panel (experimental)
+- Opt-in [Block Editor (Gutenberg) support](https://wp-document-revisions.github.io/wp-document-revisions/block-editor/) with document sidebar panel
 - REST API security hardening: attachment data sanitized for non-editors, attachment ownership validation
-- WordPress Abilities API integration (WP 6.9+) for AI agents and the command palette
+- WordPress Abilities API integration (WP 6.9+) for AI agents and the command palette, with read-only abilities exposed over the Model Context Protocol via the [WordPress MCP Adapter](https://github.com/WordPress/mcp-adapter)
+- Native text extraction from PDF, DOCX, and ODT files (pluggable for additional formats), cached per-attachment for search and AI use
+- AI-generated revision summaries via the [WordPress 7.0 AI Client](https://wp-document-revisions.github.io/wp-document-revisions/https://make.wordpress.org/core/2026/03/24/introducing-the-ai-client-in-wordpress-7-0/), computed from a unified diff of the new revision against the prior one and pre-filled into the revision log for editor review. See the [Text Extraction & AI cookbook entry](cookbook/text-extraction-and-ai-summaries/) for customization recipes
+- WP-CLI `document-revisions extract-text` command to backfill the extraction cache across an existing library, with `--all`/`--missing`/`--id`/`--extractor`/`--force`/`--dry-run` selectors
+- WP-CLI `document-revisions validate [--fix]` command that runs the Validate Structure checks across every document and applies the available fixes
+- Per-document and sitewide opt-outs for text extraction and AI pre-fill — extraction respects `WPDR_TEXT_EXTRACTION`, AI pre-fill respects `WPDR_AI_SUMMARY_PREFILL` and the core `WP_AI_SUPPORT` constant
 - Clean uninstall: options, user meta, and capabilities removed on plugin deletion
 - Deactivation hook flushes rewrite rules for clean deactivation
 - Recently Revised Documents Widget, shortcodes, and templating functions for front-end integration
+- Opt-in email notifications when a document changes workflow state or gains a new revision, with a configurable recipient list (see [Document Notifications](https://wp-document-revisions.github.io/wp-document-revisions/notifications/))
 
-= Features Available via the [Code Cookbook](https://github.com/wp-document-revisions/wp-document-revisions-Code-Cookbook) =
+= Features Available via the Code Cookbook =
+
+The [Code Cookbook](https://github.com/wp-document-revisions/wp-document-revisions-Code-Cookbook) has sample code for these:
 
 - **Audit Trail** - creates check in / check out audit trail for all documents
 - **Taxonomy-based Permissions** - allows setting user-level permissions based on a custom taxonomy such as department
 - **Third Party Encryption** - example of how to integrate at rest encryption using third-party tools
 - **Rename Documents** - changes all references to "Documents" in the interface to any label of your choosing
-- **State Change Notification** - how to use document api to allow users to receive notification whenever documents change workflow state
 - **Bulk Import** - how to batch import a directory (or other list) of files as documents
 - **Filetype Taxonomy** - Adds support to filter by filetype
 - **Track Changes** - Auto-generates and appends revision summaries for changes to taxonomies, title, and visibility
@@ -110,46 +127,125 @@ See [**the full list of features**](https://wp-document-revisions.github.io/wp-d
 - **WPML Support** - Integration with WPML
 
 
-== Useful plugins and tools ==
+== Frequently Asked Questions ==
 
-= Permissions management =
+= How do I show documents on the front end of my site? =
 
-- [Members - Membership & User Role Editor Plugin](https://wordpress.org/plugins/members/)
+Add the Document Library block, or the `[document_library]` shortcode, to any post or page. It lists documents as a list, a table or a grid of cards, shows only the documents each visitor can read, and lets you pick which details appear, such as workflow state, author and revision count. The plugin also has a block and shortcode for a document's revisions, and a block and widget for recently revised documents. See [Shortcodes and blocks](https://wp-document-revisions.github.io/wp-document-revisions/shortcodes/).
 
-  (Previously called Members)
+You can also link straight to any public document. Its permalink always serves the latest revision. Because documents are WordPress posts, a list of the documents each user can see is at yourdomain.com/documents/ by default, and many built-in WordPress features, such as search and archives, work with them.
 
-= Taxonomy management =
+= Who can see my documents? =
 
-- [Simple Taxonomy Refreshed](https://wordpress.org/plugins/simple-taxonomy-refreshed/)
+Each document has one of three visibilities:
 
-= Email notification and distribution =
+- **Private:** the document's owner, plus logged-in users allowed to read private documents (by default, Editors and Administrators). To limit access by workflow state or another taxonomy, see the taxonomy permissions answer below.
+- **Password protected:** anyone with the document's password.
+- **Public:** anyone with the document's URL.
 
-- [Email Notice for WP Document Revisions](https://wordpress.org/plugins/email-notice-wp-document-revisions/)
+= Are the documents I upload secure? =
 
-= Document workflow management =
+Every request through a document's link goes through WordPress's own login and permission checks, the same ones that keep private and unpublished posts hidden. Uploaded files get hashed names, so nobody can guess a file's address. By default, though, files sit in your uploads folder, where the web server could hand them out directly to anyone who learned a name. For more protection, move the document upload folder outside the web root under **Settings → Media → Document Upload Directory** (on multisite, **Network Admin → Settings**).
 
-- [Edit Flow](https://wordpress.org/plugins/edit-flow/)
-- [PublishPress Statuses](https://wordpress.org/plugins/publishpress-statuses/)
-- [PublishPress Revisions](https://wp-document-revisions.github.io/wp-document-revisions/https://wordpress.org/plugins/publishpress-revisions/) - See the [integration guide](cookbook/publishpress-revisions-integration/) for scheduling document revisions
+= How do permissions work? =
 
+Documents have their own capabilities, such as `edit_documents` and `read_private_documents`, which start out matching the built-in roles' permissions for posts (other roles start with subscriber-level access). Change them with a role editor plugin such as [Members](https://wordpress.org/plugins/members/), or in code with the `document_caps` filter.
 
-== Screenshots ==
+= Can I make it so that users can only access documents assigned to them, or documents they created? =
 
-\###1. A typical WP Document Revisions edit document screen.###
+Yes. Each document has an owner, which you can change on the edit-document screen (by default, the person who created it). A private document can be read only by its owner and by users with the `read_private_documents` capability, which by default only Editors and Administrators have. To keep a role to its own documents, make sure it doesn't have that capability, using a role editor such as [Members](https://wordpress.org/plugins/members/).
 
-![A typical WP Document Revisions edit document screen.](https://raw.githubusercontent.com/wp-document-revisions/wp-document-revisions/master/screenshot-1.png)
+= Can I limit access by workflow state, department or another taxonomy? =
 
+Yes, with the [taxonomy permissions plugin](https://github.com/wp-document-revisions/wp-document-revisions-Code-Cookbook/tree/master/wpdr-taxonomy-permissions) from the Code Cookbook. It adds a "departments" taxonomy (you can point it at a different one) and a capability for each term, so a role needs `edit_document_in_marketing`, say, as well as the usual document capabilities. Assign those capabilities to roles with a plugin like [Members](https://wordpress.org/plugins/members/).
 
-== Links ==
+= How does checking out a document work? =
 
-- **[Source Code](https://github.com/wp-document-revisions/wp-document-revisions/)** (GitHub)
-- **[Latest Release](https://github.com/wp-document-revisions/wp-document-revisions/releases/latest)** - Download the newest version
-- **[WordPress.org Plugin Page](https://wordpress.org/plugins/wp-document-revisions/)** - Official plugin listing
-- **[Development Version](https://github.com/wp-document-revisions/wp-document-revisions/tree/develop)** ([CI Status](https://github.com/wp-document-revisions/wp-document-revisions/actions/workflows/ci.yml))
-- **[Code Cookbook](https://github.com/wp-document-revisions/wp-document-revisions-Code-Cookbook)** - Code examples and customizations
-- **[Translations](https://crowdin.com/project/wordpress-document-revisions)** (Crowdin)
-- **[Where to get Support or Report an Issue](https://wp-document-revisions.github.io/wp-document-revisions/SUPPORT/)** - Get help when you need it
-- **[How to Contribute](https://wp-document-revisions.github.io/wp-document-revisions/CONTRIBUTING/)** - Join our community
+Opening a document to edit it checks it out, and nobody else can upload a new version until you're done. While it's checked out, anyone who can read the document can still view and download the current version, and users who can read revisions (by default, Contributors and up) can download earlier ones.
+
+You keep the lock while the document's edit page stays open. WordPress releases it if the page sits idle, with no mouse or keyboard activity, for about an hour. Editors and Administrators can override a lock, and by default the person who held it gets an email.
+
+= What happens if I lose my internet connection while I have a document checked out? =
+
+While the page is open, WordPress checks in with the server every minute or two. If the connection drops, the lock lifts about two and a half minutes after the last check-in. A brief Wi-Fi drop is fine. After a long one, such as a flight, someone else may have checked the document out. If nobody else holds the lock when you reconnect, the page takes it back, but check the revision history before uploading, in case someone added a version while you were away.
+
+= Does it track each person's changes? =
+
+It records who uploaded each version and when, and asks for a short summary of what changed. For changes inside a file, use the file format's own history, such as tracked changes in Microsoft Word.
+
+= Can it email people when a document changes? =
+
+Yes. Turn on notifications under **Settings → Media**, and the plugin emails your list of addresses, plus the document's author, when a document changes workflow state. Emails for new versions are a separate option. Both are off until you turn them on, and the person who made the change never gets an email about it. See [Document Notifications](https://wp-document-revisions.github.io/wp-document-revisions/notifications/).
+
+Those emails are for the people working on documents. To tell readers when a document is published, including people without an account on your site, use the [Email Notice for WP Document Revisions](https://wordpress.org/plugins/email-notice-wp-document-revisions/) add-on. It emails your users, who can opt out, and mailing lists you match to document categories or other terms, and keeps a log of what it sent.
+
+= What file types can I upload? =
+
+Anything WordPress allows, which covers [the common file types](https://wordpress.org/documentation/article/media-library-screen/) out of the box. On multisite, the network admin sets the allowed types under **Network Admin → Settings**. On a single site, a plugin can add more, and developers can allow extra types for documents only with the `document_allowed_mimes` filter. The other limit is file size, which your host sets in PHP's `upload_max_filesize` and `post_max_size`.
+
+= Does it work on Mac, Windows and mobile? =
+
+It works in any modern browser, so Mac, Windows and Linux users can share the same documents. Mobile browsers can view and download documents, but uploading new versions from a phone may not work in every browser.
+
+= Can I put my documents in folders? =
+
+Sort of, and with more flexibility. Instead of one folder per file, a document can carry any number of categories or other terms, which works like being in several folders at once. To add a folder-style taxonomy, use [Simple Taxonomy Refreshed](https://wordpress.org/plugins/simple-taxonomy-refreshed/): add a taxonomy for the "Documents" post type and set "Hierarchical" to true. The Document Library block can then filter by it.
+
+= Can I tag documents, or group them some other way? =
+
+Yes. Documents don't come with any taxonomies, so add your own with [Simple Taxonomy Refreshed](https://wordpress.org/plugins/simple-taxonomy-refreshed/), which can also share your existing post categories and tags with documents.
+
+= What if I want more control over my workflow? =
+
+The plugin comes with editable workflow states and email notifications. For custom statuses, install [PublishPress Statuses](https://wordpress.org/plugins/publishpress-statuses/) or [Edit Flow](https://wordpress.org/plugins/edit-flow/). If its statuses are turned on for Documents, WP Document Revisions hands workflow states over to it. Edit Flow also adds editorial comments, a calendar and role-based notifications.
+
+= Will it work with WordPress Multisite? =
+
+Yes. Each site has its own document library and permissions. The upload folder is one network-wide setting, and `%site_id%` in it keeps each site's files apart. If you don't network-activate the plugin but still want to set the upload folder for the whole network, use the [network administration plugin](https://github.com/wp-document-revisions/wp-document-revisions-Code-Cookbook/blob/master/network-admin.php) from the Code Cookbook.
+
+= Will it work over HTTPS? =
+
+Yes. Follow WordPress's [HTTPS instructions](https://developer.wordpress.org/advanced-administration/security/https/).
+
+= Can WP Document Revisions work in my language? =
+
+Yes. WordPress installs the plugin's translations automatically as language packs, which volunteers write on [translate.wordpress.org](https://wp-document-revisions.github.io/wp-document-revisions/https://translate.wordpress.org/projects/wp-plugins/wp-document-revisions/). If your language isn't finished, you can help with nothing more than a WordPress.org account. See [Translations](translations/).
+
+= Can I use the block editor (Gutenberg) with documents? =
+
+Yes, if you opt in. Documents use the classic editor by default, because its upload screen is built for documents. To switch, add both the `document_show_in_rest` and `document_use_block_editor` filters in your theme's `functions.php` or a small plugin. See [Block Editor Support](https://wp-document-revisions.github.io/wp-document-revisions/block-editor/), including its known limitations.
+
+= Can I bulk import files that are already on my server? =
+
+Yes, with some changes for your setup. Start from the [bulk import script](https://github.com/wp-document-revisions/wp-document-revisions-Code-Cookbook/blob/master/bulk-import.php) in the Code Cookbook.
+
+= What happens when I delete the plugin? =
+
+Deleting it from the Plugins screen removes its settings (including notification settings), each user's feed key and the plugin's capabilities from every role. Your documents and their files stay put. On multisite, it cleans up only the site it's deleted from, plus every site's feed keys.
+
+= Where can I find more help? =
+
+The **Help** tab at the top right of the document screens explains each one. The [documentation site](https://wp-document-revisions.github.io/wp-document-revisions/) covers everything else, and the [support forum](https://wordpress.org/support/plugin/wp-document-revisions/) is the place to ask.
+
+= Can I contribute? =
+
+Please do. WP Document Revisions is open source and runs on volunteer contributions of code, documentation, translations and bug reports. See [How to Contribute](https://wp-document-revisions.github.io/wp-document-revisions/CONTRIBUTING/).
+
+= I want to change how something works, but there's no setting for it. What can I do? =
+
+The plugin keeps its settings short and puts the rest behind [filters](https://wp-document-revisions.github.io/wp-document-revisions/filters/) and [actions](https://wp-document-revisions.github.io/wp-document-revisions/actions/), so most changes take a few lines of PHP. The [Code Cookbook](https://github.com/wp-document-revisions/wp-document-revisions-Code-Cookbook) has ready-made examples, such as an audit trail and taxonomy-based permissions.
+
+= How do I list documents in my own theme or plugin code? =
+
+Call `get_documents()`. It takes the same arguments as [`WP_Query`](https://developer.wordpress.org/reference/classes/wp_query/#parameters) and, much like `get_posts()`, returns document posts, limited to the ones the current user can read. `get_permalink()` with a document's ID gives the link that always serves its latest version.
+
+For one document's history, call `get_document_revisions( 100 )`, where 100 is the document's ID. It returns the document's revisions, newest first, and `get_permalink()` with a revision's ID links straight to that version. See [Data Structure](https://wp-document-revisions.github.io/wp-document-revisions/data-structure/) for how documents, revisions and their files are stored.
+
+= What is the Abilities API? =
+
+On WordPress 6.9 and later, the plugin registers four document abilities with the WordPress Abilities API: `wp-document-revisions/check-document-access`, `wp-document-revisions/get-document-info`, `wp-document-revisions/get-document-revisions` and `wp-document-revisions/override-document-lock`. REST clients and AI agents can discover and use them, and the `document_register_abilities` filter turns them off.
+
+When the [WordPress MCP Adapter](https://github.com/WordPress/mcp-adapter) is installed, the three read-only abilities are also available to AI agents over the [Model Context Protocol](https://modelcontextprotocol.io/), with no separate MCP server to run. Every request goes through the same per-document permission checks, so an agent sees only the documents its user can read. The lock override changes data, so it's left out of MCP on purpose.
 
 
 == Installation ==
@@ -172,11 +268,9 @@ See [**the full list of features**](https://wp-document-revisions.github.io/wp-d
 
 For development or contributing:
 
-```bash
-git clone https://github.com/wp-document-revisions/wp-document-revisions.git
-cd wp-document-revisions
-composer install --no-dev
-```
+    git clone https://github.com/wp-document-revisions/wp-document-revisions.git
+    cd wp-document-revisions
+    composer install --no-dev
 
 = ⚙️ Requirements =
 
@@ -195,53 +289,46 @@ After installation, you'll find a new **Documents** menu in your WordPress admin
 Need help? Check our [FAQ](https://wp-document-revisions.github.io/wp-document-revisions/frequently-asked-questions/) or [get support](https://wp-document-revisions.github.io/wp-document-revisions/SUPPORT/).
 
 
-== Translations ==
+== Links ==
 
-Interested in translating WP Document Revisions? You can do so [via Crowdin](https://crowdin.com/project/wordpress-document-revisions), or by submitting a pull request.
+- **[Source Code](https://github.com/wp-document-revisions/wp-document-revisions/)** (GitHub)
+- **[Latest Release](https://github.com/wp-document-revisions/wp-document-revisions/releases/latest)** - Download the newest version
+- **[WordPress.org Plugin Page](https://wordpress.org/plugins/wp-document-revisions/)** - Official plugin listing
+- **[Development Version](https://github.com/wp-document-revisions/wp-document-revisions/tree/develop)** ([CI Status](https://github.com/wp-document-revisions/wp-document-revisions/actions/workflows/ci.yml))
+- **[Code Cookbook](https://github.com/wp-document-revisions/wp-document-revisions-Code-Cookbook)** - Code examples and customizations
+- **[Translations](https://translate.wordpress.org/projects/wp-plugins/wp-document-revisions/)** (translate.wordpress.org)
+- **[Where to get Support or Report an Issue](https://wp-document-revisions.github.io/wp-document-revisions/SUPPORT/)** - Get help when you need it
+- **[How to Contribute](https://wp-document-revisions.github.io/wp-document-revisions/CONTRIBUTING/)** - Join our community
 
-- French - [Hubert CAMPAN](http://omnimaki.com/)
-- Spanish - [IBIDEM GROUP](https://www.ibidemgroup.com), [TradiArt](http://www.tradiart.com/), and [elarequi](http://www.labitacoradeltigre.com)
-- Norwegian - Daniel Haugen
-- German -[Konstantin Obenland](http://en.wp.obenland.it/)
-- Chinese - Tim Ren
-- Swedish - Daniel Kroon, [Examinare AB](http://www.examinare.biz/), Sweden.
-- Czech - Hynek Šťavík
-- Italian - @guterboit
-- Russian - Evgeny Vlasov
-- Dutch - @tijscruysen
+
+== Screenshots ==
+
+1. Every document keeps a complete, audited revision history — who changed what and when, each with a summary and one-click restore.
+2. Manage all your documents in one place — see each document's owner, workflow state, and who currently has it checked out, and filter by state or owner.
+3. Model your team's review process with fully customizable workflow states.
 
 
 == Changelog ==
 
 Numbers in brackets show the issue number in https://github.com/wp-document-revisions/wp-document-revisions/issues/
 
-= 4.0.5 =
+= 5.8.6 =
 
-* Fix PHP fatal error in `suppress_adjacent_doc()` when WordPress passes `$excluded_terms` as a string instead of an array.
-* Fix PHP fatal error in `image_downsize()` when WordPress passes `$id` as a string instead of an int.
+* Security: on sites that block direct access to document files with the `document_stop_file_access_pattern` filter (off by default, Apache only), the block didn't work. The `.htaccess` rule the plugin wrote never matched, so anyone who knew a document file's stored name could still download it. The rule now matches, and the plugin rewrites `.htaccess` the next time someone loads a dashboard page. If WordPress can't write your `.htaccess` file, save Settings > Permalinks to see the rules to copy in by hand. If you also use the `document_serve_redirect_url` filter to send readers to the file's own address, the rule now blocks that redirect too ([GHSA-27ff-q64q-m928](https://github.com/wp-document-revisions/wp-document-revisions/security/advisories/GHSA-27ff-q64q-m928)). Thanks to [@Suizer](https://github.com/Suizer) for reporting it.
+* Security: a user who could edit other people's posts but not a document, such as an Editor on a site that removed the document capabilities from Editors, could detach the document's file through the WordPress media API. The file's stored name and address were then shown to anyone. Editing or deleting a document's file now also requires permission to edit or delete the document. Default roles aren't affected ([GHSA-2gvq-4h79-7hpx](https://github.com/wp-document-revisions/wp-document-revisions/security/advisories/GHSA-2gvq-4h79-7hpx)). Thanks to [@Suizer](https://github.com/Suizer) for reporting it.
+* Validate Structure now finds a newer upload that never became the document's file, which happened in the rare cases fixed in 5.8.1, and offers to link it. Before, it listed that upload as an orphan, and fixing that deleted the file. The file it replaces stays in the revision history. (#860) Thanks to [@NeilWJames](https://github.com/NeilWJames).
+* The revision count in the Document Library and in the Revisions column on the Documents screen no longer comes up one short after that fix, or for a document with no revisions. (#929, #932) Thanks to [@NeilWJames](https://github.com/NeilWJames) for reporting it.
 
-= 4.0.4 =
+= 5.8.5 =
 
-= # Security =
+* Ready for WordPress 7.2. On sites that edit documents in the block editor (turned on with the `document_use_block_editor` filter), WordPress 7.2 would have saved an image uploaded as a document's file, such as a JPG or PNG uploaded in Chrome, to the public uploads folder under its original name. Document screens now keep using the classic upload path, so the file gets the usual protected, hashed name. Sites using the classic editor, the default, and non-image files like PDFs weren't affected. (#925)
+* Tested up to WordPress 7.2. (#925)
 
-* Fix authentication bypass in revision feed key validation (`validate_feed_key()`) where `$wpdb->get_var()` returning NULL was treated as a successful match.
-* Fix variable shadowing in validate-structure REST `correct_document()` (code 4) that could overwrite the `post_content` of an unrelated post.
-* Add per-document capability checks to Abilities API endpoints `override-document-lock` and `get-document-revisions`.
-* Sanitize the `revision` query var (`absint()`) before concatenation into the `Content-Disposition` filename header in `serve_file()`.
+= 5.8.4 =
 
-= 4.0.3 =
-
-= # Bug Fixes =
-
-* Restore plugin banner image for WordPress.org plugin page
-* Add required `== Description ==` section header to readme.txt
-
-= 4.0.2 =
-
-= # Bug Fixes =
-
-* Fix WordPress Playground `blueprint.json` path and schema for WordPress.org Live Preview
-
-= 4.0.1 =
+* Email notifications can now be turned on on multisite. The notification settings on each site's Media screen saved, but the plugin read them from the network instead, so they never took effect and the checkboxes appeared to reset. Settings a site saved before this release take effect once you update, so emails may start going out. (#906, #917) Thanks to [@switchcasestudio](https://github.com/switchcasestudio).
+* Images uploaded as a document's featured image or into its description are no longer attached to the document as if they were document files. Before, Validate Structure could list them as inaccessible document files and offer to delete them. It now finds images attached this way in the past and offers to detach them instead, which leaves the images in the Media Library. Developers can adjust this with the new `document_keep_media_parent` and `document_validate_doc_type` filters. (#900) Thanks to [@NeilWJames](https://github.com/NeilWJames).
+* Deleting the plugin on multisite now removes its settings and document capabilities from every site, not just the main site. (#919) Thanks to [@switchcasestudio](https://github.com/switchcasestudio).
+* The WordPress.org plugin page now has an FAQ tab. Its answers were checked against the current plugin, and it explains how to email readers when a document is published with the Email Notice add-on. (#904, #905, #907)
 
 For complete changelog, see [GitHub](https://wp-document-revisions.github.io/wp-document-revisions/changelog/)
